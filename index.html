@@ -102,6 +102,12 @@
         margin: 0 !important;
       }
     }
+
+    .category-cutout-img {
+      width: 100%; height: 100%; object-fit: contain;
+      background: none !important; border: 0 !important;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.15));
+    }
   </style>
 </head>
 <body class="text-slate-900 antialiased min-h-screen" data-build-version="v2026.12.19-plum-complete">
@@ -142,14 +148,12 @@
   <div id="storefront-view" class="min-h-screen bg-[#f1f5f9] pb-36">
     <!-- شريط الإعلانات العلوي الاختياري -->
     <div id="top-announcement-bar" class="hidden bg-[#020617] text-rose-100 text-[11px] font-black py-1.5 px-3 border-b border-[#64748b]/60 overflow-hidden">
-      <div class="max-w-md sm:max-w-5xl mx-auto flex items-center gap-2">
+      <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-2">
         <span class="shrink-0 px-2 py-0.5 rounded bg-[#64748b] text-white text-[9px]">عاجل</span>
         <p id="top-announcement-text" class="truncate"></p>
       </div>
-    </div>
-
-    <header class="sticky top-0 z-40 brand-header text-white shadow-lg">
-      <div class="max-w-md sm:max-w-5xl mx-auto px-3 pt-2.5 pb-2 space-y-2">
+    </div><header class="sticky top-0 z-40 brand-header text-white shadow-lg">
+  <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-2.5 pb-2 space-y-2">
         <div class="flex items-center justify-between gap-1.5">
           <button type="button" onclick="resetCatalogToAll()" class="flex items-center gap-2 min-w-0 flex-1 text-right">
             <div id="header-store-logo-box" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white border-2 border-[#64748b] flex items-center justify-center shrink-0 overflow-hidden">
@@ -206,8 +210,7 @@
         </div>
       </div>
     </header>
-
-    <main class="max-w-md sm:max-w-5xl mx-auto pt-2.5 space-y-3">
+<main class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-2.5 space-y-3">
      <!-- بانر الإعلانات العلوية -->
       <section class="space-y-1.5">
         <div id="hero-carousel-wrapper" class="relative w-full overflow-hidden bg-transparent select-none">
@@ -306,7 +309,7 @@
           </button>
         </div>
 
-        <div id="products-three-col-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        <div id="products-three-col-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:grid-cols-5 gap-2.5 sm:gap-3"></div>
 
         <div id="store-pagination-controls" class="hidden pt-2 flex flex-wrap items-center justify-center gap-2">
           <button type="button" id="load-more-products-btn" onclick="loadMoreStoreProducts()" class="px-4 py-2 rounded-xl brand-btn text-xs font-black">
@@ -589,7 +592,7 @@
 
     <div class="flex-1 overflow-y-auto pb-24">
       <div class="max-w-md sm:max-w-5xl mx-auto p-3">
-        <div id="section-page-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        <div id="section-page-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5"></div>
       </div>
     </div>
   </div>
@@ -673,12 +676,13 @@
       ]
     };
 
-    const DEFAULT_CATEGORIES = [
-      { id: 'groceries', name: 'الأغذية الطازجة', badge: 'جملة', img: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=500&q=80' },
-      { id: 'oils', name: 'الزيوت والسمن', badge: 'توفير', img: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=500&q=80' },
-      { id: 'dairy', name: 'الألبان والأجبان', badge: 'طازج', img: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=500&q=80' },
-      { id: 'beverages', name: 'المشروبات', badge: 'عروض', img: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=500&q=80' },
-      { id: 'snacks', name: 'المقرمشات', badge: 'جملة', img: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=500&q=80' }
+const DEFAULT_CATEGORIES = [
+      { id: 'chocolates', name: 'الشوكلاتا', badge: 'عروض', img: 'https://i.ibb.co/dsDdvqTN/Gemini-Generated-Image-32ba5bf37d35ce30.png' },
+      { id: 'frozen', name: 'المجمدات', badge: 'طازج', img: 'https://i.ibb.co/gMCHMtDJ/Gemini-Generated-Image-a95ead188a30c136.png' },
+      { id: 'snacks', name: 'التسالي و المقرمشات', badge: 'جملة', img: 'https://i.ibb.co/wNdmXYnC/Gemini-Generated-Image-c6df0f09cbd782e7.png' },
+      { id: 'groceries', name: 'البقالة', badge: 'جملة', img: 'https://i.ibb.co/TMdfDxcD/Gemini-Generated-Image-e640d8ea689e3308.png' },
+      { id: 'oils', name: 'المخبوزات', badge: 'توفير', img: 'https://i.ibb.co/jvPtGgvK/Gemini-Generated-Image-cbae34e9d5bae750.png' },
+      { id: 'beverages', name: 'المشروبات', badge: 'عروض', img: 'https://i.ibb.co/gFzyysg2/Gemini-Generated-Image-62efcac39d11ef21.png' }
     ];
 
     const DEFAULT_PRODUCTS = [
@@ -900,22 +904,17 @@
     }
     window.stepHeroSlide = (d) => { const n = (appState.settings.bannerSlides || DEFAULT_BANNER_SLIDES).length; heroDir = d >= 0 ? 1 : -1; goToHeroSlide((appState.activeHeroIdx + d + n) % n); };
     window.goToHeroSlide = (i) => { appState.activeHeroIdx = i; renderHeroCarousel(); };
-
-    function renderCategoriesHorizontal() {
+function renderCategoriesHorizontal() {
       const box = document.getElementById('categories-horizontal-list');
       if (!box) return;
-      const fb = getFallbackImage(false);
-      box.innerHTML = (appState.categories || []).map(cat => {
-        const active = appState.selectedCategory === cat.id;
-        return `
-          <button type="button" onclick="selectCategoryFilter('${cat.id}')" class="w-[90px] shrink-0 flex flex-col items-center text-center">
-            <div class="w-16 h-16 rounded-2xl overflow-hidden bg-white border-2 ${active ? 'border-[#64748b]' : 'border-[#0f172a]/25'} p-0.5 flex items-center justify-center">
-              <img src="${resolveImageSrc(cat.img)}" alt="${cat.name}" loading="lazy" onerror="this.onerror=null;this.src='${fb}'" class="product-full-img rounded-xl">
-            </div>
-            <span class="text-[10px] font-black text-[#0f172a] mt-1 leading-tight">${cat.name}</span>
-          </button>
-        `;
-      }).join('');
+      box.innerHTML = (appState.categories || []).map(cat => `
+        <button type="button" onclick="selectCategoryFilter('${cat.id}')" class="w-[115px] shrink-0 flex flex-col items-center text-center">
+          <img src="${cat.img}" alt="${cat.name}" loading="lazy"
+               onerror="this.style.display='none'"
+               class="category-cutout-img w-[88px] h-[88px]">
+          <span class="text-[11px] font-black mt-1 text-[#0f172a]">${cat.name}</span>
+        </button>
+      `).join('');
     }
 
     function getFilteredFiveProducts() {
@@ -964,7 +963,14 @@
         `;
       }).join('') : `<div class="text-[11px] font-bold text-slate-400 py-3">لا توجد منتجات حالياً.</div>`;
     }
-
+window.selectFiveSubcategory = function(subId) {
+      appState.selectedFiveSubcat = subId || 'ALL';
+      renderFivePoundSection();
+      if (!document.getElementById('featured-five-page-modal')?.classList.contains('hidden')) {
+        openFeaturedFivePageModal();
+      }
+      if (window.lucide) lucide.createIcons();
+    };
     function getFilteredStoreProducts() {
       const q = String(appState.searchQuery || '').trim().toLowerCase();
       let list = (appState.products || []).filter(p => p && Number(p.stock || 0) > 0);
@@ -1302,44 +1308,7 @@ async function submitOrderViaRpc(newOrder, cartItems) {
 
   return data;
 }
-async function submitOrderViaRpc(newOrder, cartItems) {
-  const items = (Array.isArray(cartItems) ? cartItems : []).map(item => ({
-    id: String(item.id),
-    qty: Math.max(1, Number(item.qty || 1))
-  }));
 
-  const resp = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/submit_order_atomic`, {
-    method: 'POST',
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      ...SUPABASE_HEADERS
-    },
-    body: JSON.stringify({
-      p_order: newOrder,
-      p_items: items
-    })
-  });
-
-  const data = await resp.json().catch(() => ({}));
-
-  if (!resp.ok) {
-    const msg = String(data?.message || '');
-    if (msg.includes('INSUFFICIENT_STOCK')) {
-      throw new Error('عذراً، نفدت الكمية المطلوبة لأحد المنتجات أثناء إتمام الطلب.');
-    }
-    throw new Error(msg || `RPC failed with status ${resp.status}`);
-  }
-
-  if (Array.isArray(data?.products)) {
-    appState.products = data.products;
-    rebuildProductIndex();
-    safeSetStorage(STORAGE_KEYS.PRODUCTS, JSON.stringify(data.products));
-    lastPushedSignatures.set(STORAGE_KEYS.PRODUCTS, JSON.stringify(data.products));
-  }
-
-  return data;
-}
     window.submitCustomerOrder = async function(e) {
       e.preventDefault();
       if (appState.isSubmittingOrder) return;
@@ -1562,7 +1531,7 @@ async function submitOrderViaRpc(newOrder, cartItems) {
     };
 
     window.resetCatalogToAll = () => { appState.selectedCategory = 'ALL'; appState.selectedFiveSubcat = 'ALL'; appState.offersOnlyMode = false; appState.searchQuery = ''; appState.minPriceFilter = null; appState.maxPriceFilter = null; appState.highestDiscountOnly = false; document.getElementById('store-search-input').value = ''; renderStoreFront(); };
-    window.selectBottomBrand = (kw) => { appState.selectedCategory = 'ALL'; appState.offersOnlyMode = false; appState.searchQuery = kw || ''; document.getElementById('store-search-input').value = kw || ''; renderStoreFront(); };
+ 
 window.selectCategoryFilter = (id) => {
       if (!id || id === 'ALL') { closeSectionPage(); resetCatalogToAll(); return; }
       openSectionPage('category', id);
@@ -1784,7 +1753,7 @@ window.selectCategoryFilter = (id) => {
       if (isSyncingFromCloud || appState.isSubmittingOrder || !navigator.onLine) return;
       isSyncingFromCloud = true;
       try {
-        const hasCache = Boolean(safeGetStorage(STORAGE_KEYS.PRODUCTS));
+     const hasCache = Boolean(safeGetStorage(STORAGE_KEYS.PRODUCTS) && safeGetStorage(STORAGE_KEYS.CATEGORIES));
         if (hasCache) {
           const metaR = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=key,updated_at`, { cache: 'no-store', headers: SUPABASE_HEADERS });
           if (metaR.ok) {
@@ -1806,22 +1775,33 @@ window.selectCategoryFilter = (id) => {
           if (row.key === STORAGE_KEYS.PRODUCTS && Array.isArray(row.value) && row.value.length && (Date.now() - appState.lastProductMutationMs) > 2500) {
             appState.products = row.value; rebuildProductIndex(); safeSetStorage(STORAGE_KEYS.PRODUCTS, JSON.stringify(row.value));
           }
-        if (row.key === STORAGE_KEYS.CATEGORIES && Array.isArray(row.value) && row.value.length) {
-  appState.categories = row.value.map(c => ({
-    id: String(c.id || '').trim(),
-    name: String(c.name || '').trim(),
-    badge: String(c.badge || '').trim(),
-    img: String(c.img || '').trim()
-  })).filter(c => c.id && c.name);
-  safeSetStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(appState.categories));
-}
+ if (row.key === STORAGE_KEYS.CATEGORIES && Array.isArray(row.value)) {
+          const normalizedCats = row.value.map(c => ({
+            id: String(c.id || '').trim(),
+            name: String(c.name || '').trim(),
+            badge: String(c.badge || '').trim(),
+            img: String(c.img || '').trim()
+          })).filter(c => c.id && c.name);
+          if (normalizedCats.length) {
+            appState.categories = normalizedCats;
+            safeSetStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(appState.categories));
+          }
+        }
           if (row.key === STORAGE_KEYS.SETTINGS && row.value && typeof row.value === 'object') {
             appState.settings = { ...DEFAULT_SETTINGS, ...row.value }; safeSetStorage(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
           }
-          if (row.key === STORAGE_KEYS.ORDERS && Array.isArray(row.value)) {
-            appState.orders = row.value; safeSetStorage(STORAGE_KEYS.ORDERS, JSON.stringify(row.value));
-            checkCustomerOrderStatusUpdates(row.value);
-          }
+       if (row.key === STORAGE_KEYS.ORDERS && Array.isArray(row.value)) {
+          const cloudIds = new Set(row.value.filter(o => o && o.id).map(o => String(o.id)));
+          const recentLocalOnly = (appState.orders || []).filter(o => {
+            if (!o || !o.id || cloudIds.has(String(o.id))) return false;
+            const ageMs = Date.now() - (Date.parse(o.updatedAtIso || o.createdAtIso || '') || 0);
+            return ageMs < 20000;
+          });
+          const mergedOrders = [...recentLocalOnly, ...row.value];
+          appState.orders = mergedOrders;
+          safeSetStorage(STORAGE_KEYS.ORDERS, JSON.stringify(mergedOrders));
+          checkCustomerOrderStatusUpdates(mergedOrders);
+        }
           if (row.key === STORAGE_KEYS.CUSTOMERS && row.value && typeof row.value === 'object') {
             appState.customers = row.value; safeSetStorage(STORAGE_KEYS.CUSTOMERS, JSON.stringify(row.value));
           }
@@ -1843,6 +1823,8 @@ window.selectCategoryFilter = (id) => {
 
     window.addEventListener('DOMContentLoaded', async () => {
       appState.settings = { ...DEFAULT_SETTINGS, ...(safeParse(safeGetStorage(STORAGE_KEYS.SETTINGS), {}) || {}) };
+     const savedCats = safeParse(safeGetStorage(STORAGE_KEYS.CATEGORIES), null);
+      if (Array.isArray(savedCats) && savedCats.length) appState.categories = savedCats;
       const savedProds = safeParse(safeGetStorage(STORAGE_KEYS.PRODUCTS), null);
       if (Array.isArray(savedProds) && savedProds.length) appState.products = savedProds;
       appState.orders = safeParse(safeGetStorage(STORAGE_KEYS.ORDERS), []);
