@@ -103,10 +103,29 @@
       }
     }
 
-    .category-cutout-img {
+  .category-cutout-img {
       width: 100%; height: 100%; object-fit: contain;
       background: none !important; border: 0 !important;
       filter: drop-shadow(0 6px 10px rgba(0,0,0,.15));
+    }
+
+    .announcement-marquee {
+      position: relative;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+ .announcement-marquee-track {
+      display: inline-block;
+      padding-inline-start: 12px;
+      animation: announcementScrollRtl 14s linear infinite;
+      will-change: transform;
+    }
+    .announcement-marquee:hover .announcement-marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes announcementScrollRtl {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
     }
   </style>
 </head>
@@ -146,11 +165,13 @@
   </div>
 
   <div id="storefront-view" class="min-h-screen bg-[#f1f5f9] pb-36">
-    <!-- شريط الإعلانات العلوي الاختياري -->
-    <div id="top-announcement-bar" class="hidden bg-[#020617] text-rose-100 text-[11px] font-black py-1.5 px-3 border-b border-[#64748b]/60 overflow-hidden">
+<!-- شريط الإعلانات العلوي الاختياري -->
+    <div id="top-announcement-bar" class="hidden bg-amber-400 text-[#0f172a] text-[11px] font-black py-1.5 px-3 border-b border-[#0f172a]/20 overflow-hidden">
       <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-2">
-        <span class="shrink-0 px-2 py-0.5 rounded bg-[#64748b] text-white text-[9px]">عاجل</span>
-        <p id="top-announcement-text" class="truncate"></p>
+        <span class="shrink-0 px-2 py-0.5 rounded bg-[#0f172a] text-amber-300 text-[9px]">عاجل</span>
+        <div class="announcement-marquee flex-1 min-w-0">
+          <p id="top-announcement-text" class="announcement-marquee-track text-[#0f172a]"></p>
+        </div>
       </div>
     </div><header class="sticky top-0 z-40 brand-header text-white shadow-lg">
   <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-2.5 pb-2 space-y-2">
@@ -676,14 +697,7 @@
       ]
     };
 
-const DEFAULT_CATEGORIES = [
-      { id: 'chocolates', name: 'الشوكلاتا', badge: 'عروض', img: 'https://i.ibb.co/dsDdvqTN/Gemini-Generated-Image-32ba5bf37d35ce30.png' },
-      { id: 'frozen', name: 'المجمدات', badge: 'طازج', img: 'https://i.ibb.co/gMCHMtDJ/Gemini-Generated-Image-a95ead188a30c136.png' },
-      { id: 'snacks', name: 'التسالي و المقرمشات', badge: 'جملة', img: 'https://i.ibb.co/wNdmXYnC/Gemini-Generated-Image-c6df0f09cbd782e7.png' },
-      { id: 'groceries', name: 'البقالة', badge: 'جملة', img: 'https://i.ibb.co/TMdfDxcD/Gemini-Generated-Image-e640d8ea689e3308.png' },
-      { id: 'oils', name: 'المخبوزات', badge: 'توفير', img: 'https://i.ibb.co/jvPtGgvK/Gemini-Generated-Image-cbae34e9d5bae750.png' },
-      { id: 'beverages', name: 'المشروبات', badge: 'عروض', img: 'https://i.ibb.co/gFzyysg2/Gemini-Generated-Image-62efcac39d11ef21.png' }
-    ];
+const DEFAULT_CATEGORIES = [];
 
     const DEFAULT_PRODUCTS = [
       {
@@ -908,19 +922,14 @@ function renderCategoriesHorizontal() {
       const box = document.getElementById('categories-horizontal-list');
       if (!box) return;
       box.innerHTML = (appState.categories || []).map(cat => `
-        <button type="button" onclick="selectCategoryFilter('${cat.id}')" class="w-[144px] sm:w-[160px] shrink-0 flex flex-col items-center text-center bg-transparent border-0 shadow-none p-0">
+        <button type="button" onclick="selectCategoryFilter('${cat.id}')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center text-center bg-transparent border-0 shadow-none p-0">
           <img src="${cat.img}" alt="${cat.name}" loading="lazy"
                onerror="this.style.display='none'"
-               class="category-cutout-img w-[124px] h-[124px] sm:w-[138px] sm:h-[138px] rounded-none border-0 shadow-none">
-          <span class="text-[12px] sm:text-[13px] font-black mt-1.5 text-[#0f172a] leading-snug">${cat.name}</span>
+               class="category-cutout-img w-[156px] h-[156px] sm:w-[180px] sm:h-[180px] rounded-none border-0 shadow-none">
+          <span class="text-[13px] sm:text-[15px] font-black mt-1.5 text-[#0f172a] leading-snug">${cat.name}</span>
         </button>
       `).join('');
     }
-```[cite: 1]
-
-### ملاحظتان مهمتان
-* **لو لسه شايف برواز بعد الرفع:** في `<style>` أضف `#categories-horizontal-list button, #categories-horizontal-list img { border: 0 !important; box-shadow: none !important; background: transparent !important; }`، وتأكد إنك رفعت الملف المحدّث إلى GitHub Pages (مش Netlify بس) لأن الرابط في الصورة على `github.io`[cite: 1, 3].
-* **خلفية الصور:** بما أن صور `ibb.co` في اللقطة فيها خلفية بيضاء صلبة، تكبيرها هيكبّر المربع الأبيض معها؛ لو عاوزها "مفرّغة" فعلاً بدون مربع، فرّغ الخلفية وارفعها PNG شفاف.
 
     function getFilteredFiveProducts() {
       return (appState.products || []).filter(p => p && isProductFiveEgpItem(p) && (appState.selectedFiveSubcat === 'ALL' || p.fiveSubCategory === appState.selectedFiveSubcat));
