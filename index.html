@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://unpkg.com https://kkelpwbsdvsqpulqyjdo.supabase.co; object-src 'none'; base-uri 'self'">
+  <meta name="referrer" content="no-referrer">
+  
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <title>أسواق الكرم | تسوق بسهولة من البيت</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://kkelpwbsdvsqpulqyjdo.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@0.469.0"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
@@ -496,6 +498,7 @@
       </div>
 
       <div id="cart-items-list" class="p-3.5 space-y-2 overflow-y-auto max-h-[26vh]"></div>
+      <div id="cart-suggestions" class="px-3.5 pb-2"></div>
 
       <form onsubmit="submitCustomerOrder(event)" class="p-4 pb-6 bg-[#f1f5f9] border-t border-rose-200 space-y-2.5 overflow-y-auto flex-1 min-h-0">
         <div class="flex items-center gap-1.5">
@@ -617,16 +620,47 @@
       </div>
     </div>
   </div>
+  <div id="va-panel" class="hidden fixed inset-0 z-[130] bg-[#020617]/70 flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#0f172a] text-white">
+        <div><div class="text-sm font-black">مساعد أسواق الكرم</div><div id="va-status" class="text-[11px] text-slate-300 font-bold">جاهز</div></div>
+        <button type="button" onclick="closeVoiceAssistant()" class="p-1.5 rounded-xl bg-white/15" title="إغلاق"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="va-log" class="p-3 space-y-2 overflow-y-auto flex-1 min-h-[150px]"></div>
+      <div id="va-chips" class="px-3 pb-2 flex flex-wrap gap-1.5"></div>
+      <div class="p-3 border-t border-slate-200 flex items-center gap-2">
+        <button id="va-mic" type="button" onclick="vaToggleMic()" class="w-11 h-11 rounded-full brand-btn flex items-center justify-center shrink-0" title="تحدث"><i data-lucide="mic" class="w-5 h-5"></i></button>
+        <input id="va-input" type="text" maxlength="300" placeholder="أو اكتب طلبك هنا..." onkeydown="if(event.key==='Enter')vaSend()" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">
+        <button type="button" onclick="vaSend()" class="px-3 py-2 rounded-xl bg-[#0f172a] text-white text-xs font-black">إرسال</button>
+      </div>
+      <button type="button" onclick="vaOpenCart()" class="mx-3 mb-3 py-2 rounded-xl border border-slate-300 text-xs font-black">فتح السلة وإتمام الطلب</button>
+    </div>
+  </div>
   <div id="print-invoice-area" dir="rtl"></div>
 
   <script>
+    
+    /* ===== دوال الحماية من XSS (مضافة) ===== */
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/`/g, '&#96;');
+    }
+    function escJs(v) {
+      return String(v === null || v === undefined ? '' : v).replace(/[^A-Za-z0-9 ]/g, ch => {
+        const h = ch.charCodeAt(0).toString(16);
+        return '\\u' + '0000'.slice(h.length) + h;
+      });
+    }
+    function safePhone(v) { return String(v || '').replace(/[^\d+]/g, ''); }
+
     const SUPABASE_CONFIG = {
       url: 'https://kkelpwbsdvsqpulqyjdo.supabase.co',
       key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrZWxwd2JzZHZzcXB1bHF5amRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODAzNDcsImV4cCI6MjExMzA1NjM0N30.IoXllJ-78HJCBge63Cd7wf6tTjwzSAWUhWMgiznM2Iw',
       table: 'store_state'
     };
     const STORE_LAST_CLOUD_TS_KEY = 'mansoura_store_last_updated_at_v1';
-    const CLOUD_POLL_INTERVAL_MS = 30000;
+    const CLOUD_POLL_INTERVAL_MS = 10000;
     const lastPushedSignatures = new Map();
     const pendingCloudPushes = new Map();
     let flushCloudTimer = null;
@@ -800,42 +834,18 @@ const DEFAULT_CATEGORIES = [];
     }
 
     async function flushCloudPushes() {
-      if (!pendingCloudPushes.size) return;
-      const entries = Array.from(pendingCloudPushes.entries());
+      // الكتابة المباشرة في قاعدة البيانات من المتجر ملغاة لأسباب أمنية (الزائر لا يملك صلاحية كتابة).
+      // الطلبات تُرسل فقط عبر submit_order_atomic، والبيانات المحلية تبقى في جهاز العميل.
       pendingCloudPushes.clear();
-      const payload = entries.map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
-      try {
-        await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=key`, {
-          method: 'POST',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', ...SUPABASE_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify(payload)
-        });
-      } catch {}
     }
 
     function sendInstantOrderTelegramAlert(ord) {
       try {
-        const s = appState.settings || {};
-        const token = String(s.telegramBotToken || '').trim();
-        const chatId = String(s.telegramChatId || '').trim();
-        if (s.telegramAlertsEnabled === false || !token || !chatId || !ord) return;
-        const itemsLines = (ord.items || []).map(it => `• ${it.name} × ${it.qty} = ${Number(it.price || 0) * Number(it.qty || 1)} ج.م`).join('\n');
-        const text = [
-          `🛒 طلب جديد — ${s.storeName || 'أسواق الكرم'}`,
-          `رقم الطلب: #${ord.id}`,
-          `العميل: ${ord.customerName || '-'}`,
-          `الهاتف: ${ord.customerPhone || '-'}`,
-          `العنوان: ${ord.customerAddress || '-'}`,
-          `--- الأصناف ---`,
-          itemsLines,
-          `الإجمالي: ${ord.grandTotal || 0} ج.م`,
-          ord.notes ? `ملاحظات: ${ord.notes}` : ''
-        ].filter(Boolean).join('\n');
-        fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+        if (!ord || !ord.id) return;
+        fetch(`${SUPABASE_CONFIG.url}/functions/v1/notify-order`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: chatId, text })
+          headers: { 'Content-Type': 'application/json', ...SUPABASE_HEADERS },
+          body: JSON.stringify({ orderId: String(ord.id) })
         }).catch(() => {});
       } catch {}
     }
@@ -899,7 +909,7 @@ const DEFAULT_CATEGORIES = [];
       const fb = getFallbackImage(false);
       track.innerHTML = slides.map(sl => `
         <div class="w-full min-w-full shrink-0 aspect-[16/9] sm:aspect-[21/9] max-h-[340px] bg-transparent overflow-hidden flex items-center justify-center">
-          <img src="${resolveImageSrc(sl.img)}" alt="إعلان" onerror="this.onerror=null;this.src='${fb}'" class="w-full h-full object-contain">
+          <img src="${esc(resolveImageSrc(sl.img))}" alt="إعلان" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="w-full h-full object-contain">
         </div>
       `).join('');
       if (dots) {
@@ -922,11 +932,11 @@ function renderCategoriesHorizontal() {
       const box = document.getElementById('categories-horizontal-list');
       if (!box) return;
       box.innerHTML = (appState.categories || []).map(cat => `
-        <button type="button" onclick="selectCategoryFilter('${cat.id}')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center text-center bg-transparent border-0 shadow-none p-0">
-          <img src="${cat.img}" alt="${cat.name}" loading="lazy"
+        <button type="button" onclick="selectCategoryFilter('${escJs(cat.id)}')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center text-center bg-transparent border-0 shadow-none p-0">
+          <img src="${esc(cat.img)}" alt="${esc(cat.name)}" loading="lazy"
                onerror="this.style.display='none'"
                class="category-cutout-img w-[156px] h-[156px] sm:w-[180px] sm:h-[180px] rounded-none border-0 shadow-none">
-          <span class="text-[13px] sm:text-[15px] font-black mt-1.5 text-[#0f172a] leading-snug">${cat.name}</span>
+          <span class="text-[13px] sm:text-[15px] font-black mt-1.5 text-[#0f172a] leading-snug">${esc(cat.name)}</span>
         </button>
       `).join('');
     }
@@ -948,7 +958,7 @@ function renderCategoriesHorizontal() {
       const subsBar = document.getElementById('five-subcategories-bar');
       if (subsBar) {
         subsBar.innerHTML = `<button type="button" onclick="selectFiveSubcategory('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-black whitespace-nowrap ${appState.selectedFiveSubcat === 'ALL' ? 'brand-btn' : 'bg-rose-50 text-[#0f172a]'}">الكل</button>` +
-          cfg.subCategories.map(s => `<button type="button" onclick="selectFiveSubcategory('${s.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-black whitespace-nowrap ${appState.selectedFiveSubcat === s.id ? 'brand-btn' : 'bg-rose-50 text-[#0f172a]'}">${s.name}</button>`).join('');
+          cfg.subCategories.map(s => `<button type="button" onclick="selectFiveSubcategory('${escJs(s.id)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-black whitespace-nowrap ${appState.selectedFiveSubcat === s.id ? 'brand-btn' : 'bg-rose-50 text-[#0f172a]'}">${esc(s.name)}</button>`).join('');
       }
 
       const items = getFilteredFiveProducts();
@@ -964,14 +974,14 @@ function renderCategoriesHorizontal() {
         return `
           <div class="w-[245px] shrink-0 bg-[#f1f5f9] rounded-xl p-2 border border-rose-200 flex items-center justify-between gap-2 min-w-0">
             <div class="min-w-0 flex-1 space-y-1">
-              <button type="button" onclick="openProductDetailsModal('${prod.id}')" class="text-right text-[11px] font-black text-[#0f172a] line-clamp-1">${prod.name}</button>
+              <button type="button" onclick="openProductDetailsModal('${escJs(prod.id)}')" class="text-right text-[11px] font-black text-[#0f172a] line-clamp-1">${esc(prod.name)}</button>
               <div class="text-[11px] font-black text-[#64748b]">${used ? orig : 5} ج.م</div>
               <button type="button" ${out ? 'disabled' : `onclick="addProductToCart('${prod.id}')"`} class="px-2.5 py-1 rounded-lg text-[10px] font-black ${out ? 'bg-slate-200 text-slate-500' : 'brand-btn'}">
                 ${out ? 'نفد' : (used ? `+ ${orig} ج` : '+ 5 ج')}
               </button>
             </div>
-            <div class="w-16 h-16 rounded-xl bg-white border border-rose-100 shrink-0 overflow-hidden p-0.5 cursor-pointer" onclick="openProductDetailsModal('${prod.id}')">
-              <img src="${resolveImageSrc(prod.img, true)}" alt="${prod.name}" loading="lazy" onerror="this.onerror=null;this.src='${fb}'" class="product-full-img rounded-lg">
+            <div class="w-16 h-16 rounded-xl bg-white border border-rose-100 shrink-0 overflow-hidden p-0.5 cursor-pointer" onclick="openProductDetailsModal('${escJs(prod.id)}')">
+              <img src="${esc(resolveImageSrc(prod.img, true))}" alt="${esc(prod.name)}" loading="lazy" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="product-full-img rounded-lg">
             </div>
           </div>
         `;
@@ -1025,32 +1035,32 @@ window.selectFiveSubcategory = function(subId) {
         return `
           <div class="bg-white rounded-2xl p-1.5 border ${inCart ? 'border-[#0f172a]' : 'border-rose-200/90'} hover:border-[#64748b] transition flex flex-col justify-between space-y-1.5 overflow-hidden">
             <div class="relative aspect-square rounded-xl bg-white border border-rose-50 overflow-hidden p-1 flex items-center justify-center">
-              <img src="${resolveImageSrc(prod.img, isFive)}" alt="${prod.name}" onclick="openProductDetailsModal('${prod.id}')" loading="lazy" onerror="this.onerror=null;this.src='${fb}'" class="product-full-img rounded-lg cursor-pointer">
-              <button type="button" onclick="toggleWishlist('${prod.id}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white border border-rose-200 flex items-center justify-center">
+              <img src="${esc(resolveImageSrc(prod.img, isFive))}" alt="${esc(prod.name)}" onclick="openProductDetailsModal('${escJs(prod.id)}')" loading="lazy" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="product-full-img rounded-lg cursor-pointer">
+              <button type="button" onclick="toggleWishlist('${escJs(prod.id)}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white border border-rose-200 flex items-center justify-center">
                 <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'text-[#64748b] fill-[#64748b]' : 'text-slate-400'}"></i>
               </button>
               ${isFive ? `<span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-[#0f172a] text-white text-[9px] font-black">5 ج</span>` : ''}
             </div>
             <div class="space-y-1 px-0.5">
-              <button type="button" onclick="openProductDetailsModal('${prod.id}')" class="text-right w-full text-[10px] font-black text-[#0f172a] line-clamp-1">${prod.name}</button>
+              <button type="button" onclick="openProductDetailsModal('${escJs(prod.id)}')" class="text-right w-full text-[10px] font-black text-[#0f172a] line-clamp-1">${esc(prod.name)}</button>
               <div class="flex items-baseline justify-between gap-1">
-                <span class="text-[11px] font-black text-[#64748b]">${shownPrice} ج.م</span>
-                ${oldPrice > shownPrice ? `<span class="text-[10px] font-bold text-slate-400 line-through">${oldPrice} ج.م</span>` : ''}
+                <span class="text-[11px] font-black text-[#64748b]">${esc(shownPrice)} ج.م</span>
+                ${oldPrice > shownPrice ? `<span class="text-[10px] font-bold text-slate-400 line-through">${esc(oldPrice)} ج.م</span>` : ''}
               </div>
               ${inCart ? `
                 <div class="space-y-1">
                   <div class="flex items-center justify-between gap-1 bg-rose-50/80 border border-rose-200 rounded-lg px-1.5 py-1">
-                    <button type="button" onclick="changeCartItemQty('${prod.id}', -1)" class="w-5 h-5 rounded-md bg-white text-[#0f172a] font-black text-xs">-</button>
-                    <span class="text-[11px] font-black text-[#0f172a]">${qty}</span>
-                    <button type="button" onclick="addProductToCart('${prod.id}')" class="w-5 h-5 rounded-md brand-btn font-black text-xs">+</button>
+                    <button type="button" onclick="changeCartItemQty('${escJs(prod.id)}', -1)" class="w-5 h-5 rounded-md bg-white text-[#0f172a] font-black text-xs">-</button>
+                    <span class="text-[11px] font-black text-[#0f172a]">${esc(qty)}</span>
+                    <button type="button" onclick="addProductToCart('${escJs(prod.id)}')" class="w-5 h-5 rounded-md brand-btn font-black text-xs">+</button>
                   </div>
-                  <button type="button" onclick="removeProductFromCart('${prod.id}')" class="w-full py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[#64748b] border border-[#64748b]/40 text-[10px] font-black flex items-center justify-center gap-1 transition">
+                  <button type="button" onclick="removeProductFromCart('${escJs(prod.id)}')" class="w-full py-1 rounded-lg bg-red-50 hover:bg-red-100 text-[#64748b] border border-[#64748b]/40 text-[10px] font-black flex items-center justify-center gap-1 transition">
                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                     <span>إزالة من السلة</span>
                   </button>
                 </div>
               ` : `
-                <button type="button" onclick="addProductToCart('${prod.id}')" class="w-full py-1.5 rounded-lg brand-btn text-[10px] font-black flex items-center justify-center gap-1 transition">
+                <button type="button" onclick="addProductToCart('${escJs(prod.id)}')" class="w-full py-1.5 rounded-lg brand-btn text-[10px] font-black flex items-center justify-center gap-1 transition">
                   <i data-lucide="shopping-cart" class="w-3 h-3"></i>
                   <span>إضافة إلى السلة</span>
                 </button>
@@ -1160,16 +1170,16 @@ window.selectFiveSubcategory = function(subId) {
           return `
             <div class="flex items-center justify-between gap-2.5 bg-white rounded-2xl p-2.5 border border-rose-100">
               <div class="flex items-center gap-2.5 min-w-0">
-                <img src="${resolveImageSrc(item.img, Boolean(item.featuredFive))}" alt="${item.name}" onerror="this.onerror=null;this.src='${fb}'" class="w-12 h-12 rounded-xl product-full-img border border-rose-100 shrink-0">
+                <img src="${esc(resolveImageSrc(item.img, Boolean(item.featuredFive)))}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="w-12 h-12 rounded-xl product-full-img border border-rose-100 shrink-0">
                 <div class="min-w-0">
-                  <div class="text-xs font-black text-[#0f172a] truncate">${item.name}</div>
+                  <div class="text-xs font-black text-[#0f172a] truncate">${esc(item.name)}</div>
                   <div class="text-[11px] font-bold text-[#64748b]">${Number(item.price || 0) * Number(item.qty || 1)} ج.م</div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="changeCartLineQty('${lKey}', -1)" class="w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 font-black text-[#0f172a]">-</button>
-                <span class="text-xs font-black w-5 text-center">${item.qty}</span>
-                <button type="button" onclick="changeCartLineQty('${lKey}', 1)" class="w-7 h-7 rounded-lg brand-btn font-black">+</button>
+                <button type="button" onclick="changeCartLineQty('${escJs(lKey)}', -1)" class="w-7 h-7 rounded-lg bg-rose-50 border border-rose-200 font-black text-[#0f172a]">-</button>
+                <span class="text-xs font-black w-5 text-center">${esc(item.qty)}</span>
+                <button type="button" onclick="changeCartLineQty('${escJs(lKey)}', 1)" class="w-7 h-7 rounded-lg brand-btn font-black">+</button>
               </div>
             </div>
           `;
@@ -1389,6 +1399,7 @@ async function submitOrderViaRpc(newOrder, cartItems) {
         safeSetStorage(CUSTOMER_LOCAL_KEYS.CART, JSON.stringify([]));
 
         sendInstantOrderTelegramAlert(newOrder);
+        setTimeout(() => syncFromCloud(true), 1500);
         closeCartModal();
         renderStoreFront();
         triggerCelebration('تم استلام طلبك بنجاح', `رقم الطلب #${orderId} بإجمالي ${totals.grandTotal} ج.م.`);
@@ -1454,11 +1465,11 @@ async function submitOrderViaRpc(newOrder, cartItems) {
       el.innerHTML = list.length ? list.map(o => `
         <div class="bg-[#f1f5f9] rounded-2xl p-3 border border-rose-200 space-y-1.5">
           <div class="flex justify-between items-center text-xs font-black text-[#0f172a]">
-            <span>طلب #${o.id}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-[10px]">${o.status || 'تم استلام الطلب'}</span>
+            <span>طلب #${esc(o.id)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-[10px]">${esc(o.status || 'تم استلام الطلب')}</span>
           </div>
-          <div class="text-[11px] font-bold text-slate-600">${o.createdAt || ''} • الإجمالي: <span class="text-[#64748b]">${o.grandTotal || 0} ج.م</span></div>
-          <button type="button" onclick="openCustomerInvoiceModal('${o.id}')" class="px-3 py-1 rounded-xl brand-btn text-[10px] font-black">عرض الفاتورة</button>
+          <div class="text-[11px] font-bold text-slate-600">${esc(o.createdAt || '')} • الإجمالي: <span class="text-[#64748b]">${esc(o.grandTotal || 0)} ج.م</span></div>
+          <button type="button" onclick="openCustomerInvoiceModal('${escJs(o.id)}')" class="px-3 py-1 rounded-xl brand-btn text-[10px] font-black">عرض الفاتورة</button>
         </div>
       `).join('') : `<div class="text-center py-6 text-xs text-slate-500">لا توجد طلبات حالياً.</div>`;
     }
@@ -1469,7 +1480,7 @@ async function submitOrderViaRpc(newOrder, cartItems) {
       const layer = document.getElementById('celebration-confetti-layer');
       if (layer) {
         const colors = ['#64748b', '#0f172a', '#f59e0b', '#10b981', '#3b82f6'];
-        layer.innerHTML = Array.from({ length: 20 }).map((_, i) => `<span class="confetti-piece" style="left:${Math.floor(Math.random() * 100)}%;background:${colors[i % colors.length]};width:10px;height:14px;--dur:${(2 + Math.random()).toFixed(2)}s;"></span>`).join('');
+        layer.innerHTML = Array.from({ length: 20 }).map((_, i) => `<span class="confetti-piece" style="left:${Math.floor(Math.random() * 100)}%;background:${esc(colors[i % colors.length])};width:10px;height:14px;--dur:${(2 + Math.random()).toFixed(2)}s;"></span>`).join('');
       }
       document.getElementById('celebration-overlay').classList.remove('hidden');
     }
@@ -1480,12 +1491,12 @@ async function submitOrderViaRpc(newOrder, cartItems) {
       document.getElementById('invoice-modal-subtitle').textContent = `طلب #${ord.id} • ${ord.createdAt || ''}`;
       document.getElementById('customer-invoice-content').innerHTML = `
         <div style="font-family:Cairo,sans-serif;direction:rtl;">
-          <h4 class="font-black text-[#0f172a] mb-2">${appState.settings.storeName} - فاتورة #${ord.id}</h4>
-          <p class="text-xs font-bold mb-2">العميل: ${ord.customerName} | ${ord.customerPhone}<br>العنوان: ${ord.customerAddress}</p>
+          <h4 class="font-black text-[#0f172a] mb-2">${esc(appState.settings.storeName)} - فاتورة #${esc(ord.id)}</h4>
+          <p class="text-xs font-bold mb-2">العميل: ${esc(ord.customerName)} | ${esc(ord.customerPhone)}<br>العنوان: ${esc(ord.customerAddress)}</p>
           <div class="space-y-1 text-xs border-y border-rose-200 py-2 my-2">
-            ${(ord.items || []).map(i => `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><span>${i.price * i.qty} ج.م</span></div>`).join('')}
+            ${(ord.items || []).map(i => `<div class="flex justify-between"><span>${esc(i.name)} × ${esc(i.qty)}</span><span>${i.price * i.qty} ج.م</span></div>`).join('')}
           </div>
-          <div class="text-sm font-black text-[#64748b]">الإجمالي النهائي: ${ord.grandTotal} ج.م</div>
+          <div class="text-sm font-black text-[#64748b]">الإجمالي النهائي: ${esc(ord.grandTotal)} ج.م</div>
         </div>
       `;
       document.getElementById('customer-invoice-modal').classList.remove('hidden');
@@ -1497,10 +1508,10 @@ async function submitOrderViaRpc(newOrder, cartItems) {
       const items = (appState.products || []).filter(p => appState.wishlist.includes(String(p.id)));
       document.getElementById('customer-wishlist-list').innerHTML = items.length ? items.map(p => `
         <div class="flex justify-between items-center gap-2 bg-[#f1f5f9] p-2.5 rounded-2xl border border-rose-200">
-          <span class="text-xs font-black text-[#0f172a] truncate">${p.name} - ${p.price} ج.م</span>
+          <span class="text-xs font-black text-[#0f172a] truncate">${esc(p.name)} - ${esc(p.price)} ج.م</span>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="addProductToCart('${p.id}')" class="px-2.5 py-1 rounded-xl brand-btn text-[10px] font-black">للسلة</button>
-            <button type="button" onclick="toggleWishlist('${p.id}'); openWishlistModal();" class="px-2 py-1 rounded-xl bg-red-50 text-[#64748b] border border-[#64748b]/40 text-[10px] font-black">حذف</button>
+            <button type="button" onclick="addProductToCart('${escJs(p.id)}')" class="px-2.5 py-1 rounded-xl brand-btn text-[10px] font-black">للسلة</button>
+            <button type="button" onclick="toggleWishlist('${escJs(p.id)}'); openWishlistModal();" class="px-2 py-1 rounded-xl bg-red-50 text-[#64748b] border border-[#64748b]/40 text-[10px] font-black">حذف</button>
           </div>
         </div>
       `).join('') : `<div class="text-center py-6 text-xs text-slate-500">قائمة المفضلة فارغة.</div>`;
@@ -1526,7 +1537,7 @@ async function submitOrderViaRpc(newOrder, cartItems) {
     };
     window.openWheelModal = () => {
       const st = appState.settings.wheelStations || DEFAULT_SETTINGS.wheelStations;
-      document.getElementById('wheel-prizes-list').innerHTML = st.map(s => `<div class="bg-rose-50 border border-rose-200 rounded-xl p-2 text-[#0f172a]">${s.label}</div>`).join('');
+      document.getElementById('wheel-prizes-list').innerHTML = st.map(s => `<div class="bg-rose-50 border border-rose-200 rounded-xl p-2 text-[#0f172a]">${esc(s.label)}</div>`).join('');
       const spun = Boolean(safeGetStorage(CUSTOMER_LOCAL_KEYS.WHEEL_SPUN));
       const btn = document.getElementById('wheel-spin-btn');
       btn.disabled = spun; btn.textContent = spun ? 'تم استخدام عجلة الحظ مسبقاً' : 'لف العجلة الآن';
@@ -1580,7 +1591,7 @@ window.selectCategoryFilter = (id) => {
       if (!dd) return;
       if (!q) { dd.classList.add('hidden'); return; }
       const matches = (appState.products || []).filter(p => String(p.name || '').toLowerCase().includes(q) || String(p.barcode || '').toLowerCase().includes(q)).slice(0, 6);
-      dd.innerHTML = matches.length ? matches.map(p => `<button type="button" onclick="document.getElementById('search-suggestions-dropdown').classList.add('hidden'); openProductDetailsModal('${p.id}')" class="w-full px-3 py-2 text-right hover:bg-rose-50 flex justify-between text-xs font-black text-[#0f172a]"><span>${p.name}</span><span class="text-[#64748b]">${p.price} ج</span></button>`).join('') : `<div class="p-3 text-center text-xs text-slate-500">لا توجد نتائج</div>`;
+      dd.innerHTML = matches.length ? matches.map(p => `<button type="button" onclick="document.getElementById('search-suggestions-dropdown').classList.add('hidden'); openProductDetailsModal('${escJs(p.id)}')" class="w-full px-3 py-2 text-right hover:bg-rose-50 flex justify-between text-xs font-black text-[#0f172a]"><span>${esc(p.name)}</span><span class="text-[#64748b]">${esc(p.price)} ج</span></button>`).join('') : `<div class="p-3 text-center text-xs text-slate-500">لا توجد نتائج</div>`;
       dd.classList.remove('hidden');
     };
     window.startVoiceSearch = () => {
@@ -1606,7 +1617,7 @@ window.selectCategoryFilter = (id) => {
       const subsBar = document.getElementById('five-page-subcategories-bar');
       if (subsBar) {
         subsBar.innerHTML = `<button type="button" onclick="selectFiveSubcategory('ALL')" class="px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap ${appState.selectedFiveSubcat === 'ALL' ? 'brand-btn' : 'bg-white text-[#0f172a] border border-rose-200'}">الكل</button>` +
-          cfg.subCategories.map(s => `<button type="button" onclick="selectFiveSubcategory('${s.id}')" class="px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap ${appState.selectedFiveSubcat === s.id ? 'brand-btn' : 'bg-white text-[#0f172a] border border-rose-200'}">${s.name}</button>`).join('');
+          cfg.subCategories.map(s => `<button type="button" onclick="selectFiveSubcategory('${escJs(s.id)}')" class="px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap ${appState.selectedFiveSubcat === s.id ? 'brand-btn' : 'bg-white text-[#0f172a] border border-rose-200'}">${esc(s.name)}</button>`).join('');
       }
       const items = getFilteredFiveProducts();
       const fb = getFallbackImage(true);
@@ -1615,12 +1626,12 @@ window.selectCategoryFilter = (id) => {
         const orig = getFiveOriginalPriceForRepeat(prod);
         return `
           <article class="bg-white rounded-2xl p-2 border border-rose-200 space-y-2 flex flex-col justify-between min-w-0">
-            <div class="w-full aspect-square rounded-xl bg-white border border-rose-50 overflow-hidden p-1.5 flex items-center justify-center cursor-pointer" onclick="openProductDetailsModal('${prod.id}')">
-              <img src="${resolveImageSrc(prod.img, true)}" alt="${prod.name}" loading="lazy" onerror="this.onerror=null;this.src='${fb}'" class="product-full-img rounded-lg">
+            <div class="w-full aspect-square rounded-xl bg-white border border-rose-50 overflow-hidden p-1.5 flex items-center justify-center cursor-pointer" onclick="openProductDetailsModal('${escJs(prod.id)}')">
+              <img src="${esc(resolveImageSrc(prod.img, true))}" alt="${esc(prod.name)}" loading="lazy" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="product-full-img rounded-lg">
             </div>
-            <div class="text-xs font-black text-[#0f172a] line-clamp-1">${prod.name}</div>
+            <div class="text-xs font-black text-[#0f172a] line-clamp-1">${esc(prod.name)}</div>
             <div class="text-xs font-black text-[#64748b]">${used ? `${orig} ج.م` : '5 ج.م'}</div>
-            <button type="button" onclick="addProductToCart('${prod.id}'); closeFeaturedFivePageModal();" class="w-full py-1.5 rounded-xl brand-btn text-xs font-black">إضافة</button>
+            <button type="button" onclick="addProductToCart('${escJs(prod.id)}'); closeFeaturedFivePageModal();" class="w-full py-1.5 rounded-xl brand-btn text-xs font-black">إضافة</button>
           </article>
         `;
       }).join('');
@@ -1637,19 +1648,19 @@ window.selectCategoryFilter = (id) => {
       const price = isFive ? (used ? orig : 5) : Number(prod.price || 0);
       document.getElementById('product-details-body').innerHTML = `
         <div class="w-full aspect-square max-h-60 rounded-2xl bg-white border border-rose-100 p-2 flex items-center justify-center">
-          <img src="${resolveImageSrc(prod.img, isFive)}" alt="${prod.name}" class="product-full-img rounded-xl">
+          <img src="${esc(resolveImageSrc(prod.img, isFive))}" alt="${esc(prod.name)}" class="product-full-img rounded-xl">
         </div>
-        <h4 class="text-base font-black text-[#0f172a]">${prod.name}</h4>
-        <div class="text-lg font-black text-[#64748b]">${price} ج.م</div>
+        <h4 class="text-base font-black text-[#0f172a]">${esc(prod.name)}</h4>
+        <div class="text-lg font-black text-[#64748b]">${esc(price)} ج.م</div>
         ${getCartTotalQtyForProduct(prod.id) > 0 ? `
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="addProductToCart('${prod.id}'); openProductDetailsModal('${prod.id}');" class="w-full py-2.5 rounded-xl brand-btn text-xs font-black">إضافة المزيد</button>
-            <button type="button" onclick="removeProductFromCart('${prod.id}'); closeProductDetailsModal();" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-[#64748b] border border-[#64748b] text-xs font-black">إزالة من السلة</button>
+            <button type="button" onclick="addProductToCart('${escJs(prod.id)}'); openProductDetailsModal('${escJs(prod.id)}');" class="w-full py-2.5 rounded-xl brand-btn text-xs font-black">إضافة المزيد</button>
+            <button type="button" onclick="removeProductFromCart('${escJs(prod.id)}'); closeProductDetailsModal();" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-[#64748b] border border-[#64748b] text-xs font-black">إزالة من السلة</button>
           </div>
         ` : `
-          <button type="button" onclick="addProductToCart('${prod.id}'); closeProductDetailsModal();" class="w-full py-2.5 rounded-xl brand-btn text-xs font-black">إضافة إلى السلة</button>
+          <button type="button" onclick="addProductToCart('${escJs(prod.id)}'); closeProductDetailsModal();" class="w-full py-2.5 rounded-xl brand-btn text-xs font-black">إضافة إلى السلة</button>
         `}
-        <button type="button" onclick="copyDirectProductLink('${prod.id}')" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#0f172a] border border-rose-200 text-xs font-black">نسخ رابط المنتج</button>
+        <button type="button" onclick="copyDirectProductLink('${escJs(prod.id)}')" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#0f172a] border border-rose-200 text-xs font-black">نسخ رابط المنتج</button>
       `;
       document.getElementById('product-details-modal').classList.remove('hidden');
     };
@@ -1695,19 +1706,19 @@ window.selectCategoryFilter = (id) => {
         return `
           <div class="bg-white rounded-2xl p-1.5 border ${inCart ? 'border-[#0f172a]' : 'border-slate-200'} hover:border-[#64748b] transition flex flex-col justify-between space-y-1.5 overflow-hidden">
             <div class="relative aspect-square rounded-xl bg-white border border-slate-100 overflow-hidden p-1 flex items-center justify-center">
-              <img src="${resolveImageSrc(prod.img, isFive)}" alt="${prod.name}" onclick="openProductDetailsModal('${prod.id}')" loading="lazy" onerror="this.onerror=null;this.src='${fb}'" class="product-full-img rounded-lg cursor-pointer">
-              <button type="button" onclick="toggleWishlist('${prod.id}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white border border-slate-200 flex items-center justify-center">
+              <img src="${esc(resolveImageSrc(prod.img, isFive))}" alt="${esc(prod.name)}" onclick="openProductDetailsModal('${escJs(prod.id)}')" loading="lazy" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="product-full-img rounded-lg cursor-pointer">
+              <button type="button" onclick="toggleWishlist('${escJs(prod.id)}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white border border-slate-200 flex items-center justify-center">
                 <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'text-[#0f172a] fill-[#0f172a]' : 'text-slate-400'}"></i>
               </button>
               ${isFive ? `<span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-[#0f172a] text-white text-[9px] font-black">5 ج</span>` : ''}
             </div>
             <div class="space-y-1 px-0.5">
-              <button type="button" onclick="openProductDetailsModal('${prod.id}')" class="text-right w-full text-[10px] font-black text-[#0f172a] line-clamp-1">${prod.name}</button>
+              <button type="button" onclick="openProductDetailsModal('${escJs(prod.id)}')" class="text-right w-full text-[10px] font-black text-[#0f172a] line-clamp-1">${esc(prod.name)}</button>
               <div class="flex items-baseline justify-between gap-1">
-                <span class="text-[11px] font-black text-[#0f172a]">${shownPrice} ج.م</span>
-                ${oldPrice > shownPrice ? `<span class="text-[10px] font-bold text-slate-400 line-through">${oldPrice} ج.م</span>` : ''}
+                <span class="text-[11px] font-black text-[#0f172a]">${esc(shownPrice)} ج.م</span>
+                ${oldPrice > shownPrice ? `<span class="text-[10px] font-bold text-slate-400 line-through">${esc(oldPrice)} ج.م</span>` : ''}
               </div>
-              <button type="button" onclick="addProductToCart('${prod.id}'); openSectionPage('${type}', '${value}', '${title}');" class="w-full py-1.5 rounded-lg brand-btn text-[10px] font-black flex items-center justify-center gap-1 transition">
+              <button type="button" onclick="addProductToCart('${escJs(prod.id)}'); openSectionPage('${escJs(type)}', '${escJs(value)}', '${escJs(title)}');" class="w-full py-1.5 rounded-lg brand-btn text-[10px] font-black flex items-center justify-center gap-1 transition">
                 <i data-lucide="shopping-cart" class="w-3 h-3"></i>
                 <span>${inCart ? `في السلة (${qty}) +` : 'إضافة إلى السلة'}</span>
               </button>
@@ -1753,22 +1764,22 @@ window.selectCategoryFilter = (id) => {
       document.getElementById('cd-secs').textContent = String(secTotal % 60).padStart(2, '0');
       car.innerHTML = active.map(prod => `
         <div class="w-[205px] shrink-0 bg-white text-slate-900 rounded-2xl p-2 border border-[#64748b] flex flex-col justify-between gap-2">
-          <div class="w-full h-24 rounded-xl bg-white overflow-hidden p-1 cursor-pointer" onclick="openProductDetailsModal('${prod.id}')">
-            <img src="${resolveImageSrc(prod.img)}" alt="${prod.name}" class="product-full-img">
+          <div class="w-full h-24 rounded-xl bg-white overflow-hidden p-1 cursor-pointer" onclick="openProductDetailsModal('${escJs(prod.id)}')">
+            <img src="${esc(resolveImageSrc(prod.img))}" alt="${esc(prod.name)}" class="product-full-img">
           </div>
-          <div class="text-xs font-black text-[#0f172a] line-clamp-1">${prod.name}</div>
-          <div class="text-sm font-black text-[#64748b]">${prod.timedOffer.promoPrice} ج.م</div>
-          <button type="button" onclick="addProductToCart('${prod.id}')" class="w-full py-1.5 rounded-xl brand-btn text-[11px] font-black">أضف للعرض</button>
+          <div class="text-xs font-black text-[#0f172a] line-clamp-1">${esc(prod.name)}</div>
+          <div class="text-sm font-black text-[#64748b]">${esc(prod.timedOffer.promoPrice)} ج.م</div>
+          <button type="button" onclick="addProductToCart('${escJs(prod.id)}')" class="w-full py-1.5 rounded-xl brand-btn text-[11px] font-black">أضف للعرض</button>
         </div>
       `).join('');
     };
 
-    async function syncFromCloud() {
+    async function syncFromCloud(force = false) {
       if (isSyncingFromCloud || appState.isSubmittingOrder || !navigator.onLine) return;
       isSyncingFromCloud = true;
       try {
      const hasCache = Boolean(safeGetStorage(STORAGE_KEYS.PRODUCTS) && safeGetStorage(STORAGE_KEYS.CATEGORIES));
-        if (hasCache) {
+        if (hasCache && !force) {
           const metaR = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=key,updated_at`, { cache: 'no-store', headers: SUPABASE_HEADERS });
           if (metaR.ok) {
             const metaRows = await metaR.json();
@@ -1802,7 +1813,7 @@ window.selectCategoryFilter = (id) => {
           }
         }
           if (row.key === STORAGE_KEYS.SETTINGS && row.value && typeof row.value === 'object') {
-            appState.settings = { ...DEFAULT_SETTINGS, ...row.value }; safeSetStorage(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
+            appState.settings = { ...DEFAULT_SETTINGS, ...row.value, telegramBotToken: '', telegramChatId: '' }; safeSetStorage(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
           }
        if (row.key === STORAGE_KEYS.ORDERS && Array.isArray(row.value)) {
           const cloudIds = new Set(row.value.filter(o => o && o.id).map(o => String(o.id)));
@@ -1854,11 +1865,172 @@ window.selectCategoryFilter = (id) => {
       handleDirectProductQueryParam();
 
       setInterval(() => { if (!document.hidden) window.renderTimedOffersSection(appState.products); }, 1000);
-      setInterval(() => { if (!document.hidden && !appState.isSubmittingOrder) syncFromCloud(); }, CLOUD_POLL_INTERVAL_MS);
+      let __pollTick = 0; setInterval(() => { if (!document.hidden && !appState.isSubmittingOrder) syncFromCloud((++__pollTick % 6) === 0); }, CLOUD_POLL_INTERVAL_MS);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && !appState.isSubmittingOrder) syncFromCloud(); });
+      window.addEventListener('focus', () => syncFromCloud(true));
+      window.addEventListener('online', () => syncFromCloud(true));
+      try { if ('BroadcastChannel' in window) new BroadcastChannel('mansoura_store_sync_v1').onmessage = ev => { if (ev.data && ev.data.type === 'ADMIN_UPDATED_STORE') syncFromCloud(true); }; } catch {}
+      window.addEventListener('storage', ev => { if (ev.key === 'karam_store_sync_ping_v1') syncFromCloud(true); });
       await syncFromCloud();
       handleDirectProductQueryParam();
     });
-  </script>
+  
+    /* ===== المساعد الصوتي + اقتراحات السلة (مضاف) ===== */
+    (function () {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const VA = { open: false, busy: false, rec: null, listening: false, silent: 0, noMic: false, history: [] };
+      const $ = id => document.getElementById(id);
+      const NUMS = { 'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'تنين':2,'تلاته':3,'ثلاثه':3,'تلات':3,'اربعه':4,'اربع':4,'خمسه':5,'خمس':5,'سته':6,'ست':6,'سبعه':7,'سبع':7,'تمانيه':8,'ثمانيه':8,'تسعه':9,'تسع':9,'عشره':10,'عشر':10 };
+      const STOP = new Set(['عايز','عاوز','عايزه','عاوزه','اضف','اضيف','ضيف','هات','ابغي','لو','سمحت','من','فضلك','في','ليا','لي','علي','السله','سله','كمان','انا','ممكن','تحب','حبه','حبات','قطعه','قطع','علبه','علب']);
+      const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^a-z0-9\u0621-\u064A\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const toks = s => norm(s).split(' ').map(w => w.replace(/^ال/, '')).filter(w => w.length > 1 || /\d/.test(w));
+
+      // فهم محلي احتياطي (يعمل بدون ذكاء اصطناعي)
+      function localParse(text, products) {
+        const add = [], missing = [];
+        const vocab = []; products.forEach(p => toks(p.name).forEach(t => vocab.push(t)));
+        const known = w => vocab.some(t => t === w || t.startsWith(w) || (t.length > 2 && w.startsWith(t)));
+        // واو العطف الملتصقة: "بيبسي وشيبسي" => "بيبسي و شيبسي"
+        const spaced = norm(text).split(' ').map(w => (w.length > 3 && w[0] === 'و' && !known(w.replace(/^ال/, '')) && known(w.slice(1).replace(/^ال/, ''))) ? 'و ' + w.slice(1) : w).join(' ');
+        spaced.split(/\s+(?:و|وكمان|ثم|بعدين)\s+/).forEach(seg => {
+          let qty = 1; const q = [];
+          seg.split(' ').forEach(w => {
+            if (NUMS[w]) qty = NUMS[w];
+            else if (/^\d+$/.test(w) && !q.length) qty = Math.min(20, Math.max(1, +w));
+            else { const x = w.replace(/^ال/, ''); if (x.length > 1 && !STOP.has(x)) q.push(x); }
+          });
+          if (!q.length) return;
+          let best = null, bs = 0;
+          products.forEach(p => {
+            const pt = toks(p.name);
+            const m = q.filter(w => pt.some(t => t === w || t.startsWith(w) || (t.length > 2 && w.startsWith(t)))).length;
+            const s = m / q.length + (m / Math.max(pt.length, 1)) * 0.2;
+            if (m && m / q.length >= 0.6 && s > bs) { bs = s; best = p; }
+          });
+          if (best) add.push({ id: String(best.id), qty }); else missing.push(q.join(' '));
+        });
+        return { add, missing };
+      }
+      window.__vaLocalParse = localParse;
+
+      const bubble = (who, txt) => {
+        const d = document.createElement('div');
+        d.className = who === 'me' ? 'bg-slate-100 text-slate-900 rounded-2xl rounded-br-sm px-3 py-2 text-xs font-bold mr-auto max-w-[85%]'
+                                   : 'bg-[#0f172a] text-white rounded-2xl rounded-bl-sm px-3 py-2 text-xs font-bold ml-auto max-w-[85%]';
+        d.textContent = txt; const l = $('va-log'); l.appendChild(d); l.scrollTop = l.scrollHeight;
+      };
+      const setStatus = s => { const e = $('va-status'); if (e) e.textContent = s; const m = $('va-mic'); if (m) m.classList.toggle('animate-pulse', VA.listening); };
+
+      function speak(text, cb) {
+        let done = false; const fin = () => { if (!done) { done = true; cb && cb(); } };
+        if (!('speechSynthesis' in window)) return fin();
+        try {
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-EG';
+          const vs = speechSynthesis.getVoices();
+          const v = vs.find(x => /^ar[-_]EG/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)); if (v) u.voice = v;
+          u.onend = fin; u.onerror = fin; setStatus('بتكلم...');
+          setTimeout(fin, Math.min(20000, 2500 + text.length * 120));
+          speechSynthesis.speak(u);
+        } catch { fin(); }
+      }
+      function stopRec() { try { VA.rec && VA.rec.abort(); } catch {} VA.rec = null; VA.listening = false; }
+      function listen() {
+        if (!VA.open || VA.busy || VA.noMic) return;
+        if (!SR) return setStatus('اكتب طلبك في الخانة بالأسفل');
+        stopRec();
+        const r = new SR(); r.lang = 'ar-EG'; r.interimResults = false; r.maxAlternatives = 1; VA.rec = r; VA.listening = true;
+        let got = false; setStatus('بسمعك... اتكلم');
+        r.onresult = e => { got = true; handle(e.results[0][0].transcript); };
+        r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { VA.noMic = true; bubble('bot', 'محتاج تسمحلي بالميكروفون من إعدادات المتصفح، أو اكتب طلبك تحت.'); } };
+        r.onend = () => {
+          VA.listening = false;
+          if (!got && VA.open && !VA.busy && !VA.noMic) { if (++VA.silent >= 2) setStatus('اضغط على الميك لما تحب تكمل'); else listen(); }
+          else setStatus('جاهز');
+        };
+        try { r.start(); } catch {}
+      }
+      function say(txt, cb) { bubble('bot', txt); VA.history.push({ role: 'assistant', text: txt }); speak(txt, cb || (() => { VA.busy = false; listen(); })); }
+      function addQty(id, n) { const b = getCartTotalQtyForProduct(id); for (let i = 0; i < n; i++) addProductToCart(id); return getCartTotalQtyForProduct(id) - b; }
+
+      async function askAI(text) {
+        const r = await fetch(`${SUPABASE_CONFIG.url}/functions/v1/voice-assistant`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...SUPABASE_HEADERS },
+          body: JSON.stringify({ text, cart: (appState.cart || []).map(i => ({ id: String(i.id), qty: i.qty })), history: VA.history.slice(-6) })
+        });
+        if (!r.ok) throw new Error('ai ' + r.status);
+        return r.json();
+      }
+
+      async function handle(text) {
+        text = String(text || '').trim().slice(0, 300); if (!text || VA.busy) return;
+        try { speechSynthesis.cancel(); } catch {}
+        stopRec(); VA.busy = true; VA.silent = 0; bubble('me', text); VA.history.push({ role: 'user', text }); setStatus('بفكر...');
+        if (/(^| )(خلاص|كفايه|شكرا|سلام|اقفل|افتح السله)( |$)/.test(norm(text))) {
+          VA.busy = false; $('va-chips').innerHTML = '';
+          return say('تمام، السلة جاهزة. راجعها وأكّد طلبك. شكراً لتسوقك من أسواق الكرم.', () => vaOpenCart());
+        }
+        const live = (appState.products || []).filter(p => p && Number(p.stock || 0) > 0);
+        let res;
+        try { res = await askAI(text); }
+        catch (e) {
+          const l = localParse(text, live);
+          res = { add: l.add, suggest: [], open_cart: false,
+                  reply: l.add.length ? 'تمام، ضفتلك ' + l.add.map(a => appState.productMap.get(a.id).name).join(' و ') + '. تحب تضيف حاجة تانية؟'
+                                      : 'مش لاقي الصنف ده، قولي اسمه تاني أو دوّر عليه من شريط البحث.' };
+        }
+        const notes = [];
+        (res.add || []).forEach(a => {
+          const p = appState.productMap.get(String(a.id)); if (!p) return;
+          const want = Math.max(1, Math.min(20, Math.floor(+a.qty || 1))), got = addQty(String(a.id), want);
+          if (got < want) notes.push(`${p.name} المتاح منه ${got} بس`);
+        });
+        const inCart = new Set((appState.cart || []).map(i => String(i.id)));
+        const chips = $('va-chips'); chips.innerHTML = '';
+        (res.suggest || []).map(String).filter(id => appState.productMap.has(id) && !inCart.has(id)).slice(0, 3).forEach(id => {
+          const p = appState.productMap.get(id), b = document.createElement('button');
+          b.type = 'button'; b.className = 'px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 text-[11px] font-black'; b.textContent = '+ ' + p.name;
+          b.onclick = () => { addQty(id, 1); b.remove(); }; chips.appendChild(b);
+        });
+        VA.busy = false;
+        say(String(res.reply || 'تمام.').slice(0, 300) + (notes.length ? ' للأسف ' + notes.join(' و ') : ''), res.open_cart ? () => vaOpenCart() : null);
+      }
+
+      window.startVoiceSearch = window.openVoiceAssistant = function () {
+        $('va-panel').classList.remove('hidden'); if (window.lucide) lucide.createIcons();
+        VA.open = true; VA.busy = false; VA.silent = 0; VA.noMic = false;
+        const name = (appState.settings && appState.settings.storeName) || 'أسواق الكرم';
+        if (!$('va-log').children.length) say(`أهلاً بيك في ${name}، تحب أضيفلك إيه في السلة؟`);
+        else { speak('اتفضل، تحب أضيفلك إيه؟', listen); }
+      };
+      window.closeVoiceAssistant = function () { VA.open = false; stopRec(); try { speechSynthesis.cancel(); } catch {} $('va-panel').classList.add('hidden'); };
+      window.vaToggleMic = function () { if (VA.listening) { stopRec(); setStatus('جاهز'); } else { try { speechSynthesis.cancel(); } catch {} VA.noMic = false; VA.busy = false; VA.silent = 0; listen(); } };
+      window.vaSend = function () { const i = $('va-input'); const v = i.value; i.value = ''; handle(v); };
+      window.vaOpenCart = function () { window.closeVoiceAssistant(); openCartModal(); };
+
+      // اقتراحات داخل السلة (محلية بدون ذكاء اصطناعي)
+      const h01 = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return (Math.abs(h) % 100) / 100; };
+      function suggestions(limit) {
+        const inCart = new Set((appState.cart || []).map(i => String(i.id))), cat = new Map(), past = new Set();
+        const bump = (id, w) => { const p = appState.productMap.get(String(id)); if (p && p.category) cat.set(p.category, (cat.get(p.category) || 0) + w); };
+        (appState.cart || []).forEach(i => bump(i.id, 3));
+        (appState.wishlist || []).forEach(id => bump(id, 2));
+        (appState.myOrders || []).slice(0, 8).forEach(o => (o.items || []).forEach(i => { bump(i.id, 1); past.add(String(i.id)); }));
+        return (appState.products || []).filter(p => p && Number(p.stock || 0) > 0 && !inCart.has(String(p.id)) && !isProductFiveEgpItem(p))
+          .map(p => ({ p, s: (cat.get(p.category) || 0) * 2 + (past.has(String(p.id)) ? 3 : 0) + (Number(p.oldPrice || 0) > Number(p.price || 0) ? 1 : 0) + h01(p.id) }))
+          .sort((a, b) => b.s - a.s).slice(0, limit).map(x => x.p);
+      }
+      function renderCartSuggestions() {
+        const box = $('cart-suggestions'); if (!box) return;
+        const list = (appState.cart || []).length ? suggestions(6) : [];
+        box.innerHTML = !list.length ? '' : `<div class="text-[11px] font-black text-[#0f172a] mb-1.5">ممكن يعجبك كمان</div><div class="flex gap-2 overflow-x-auto pb-1">` + list.map(p => `<div class="shrink-0 w-24 bg-white border border-rose-100 rounded-xl p-1.5 text-center"><img src="${esc(resolveImageSrc(p.img, false))}" alt="" class="w-full h-14 object-contain"><div class="text-[10px] font-black line-clamp-2 min-h-[24px]">${esc(p.name)}</div><div class="text-[10px] font-black text-[#64748b]">${esc(p.price)} ج.م</div><button type="button" onclick="vaAddSuggested('${escJs(p.id)}')" class="mt-1 w-full rounded-lg brand-btn text-[10px] font-black py-1">+ أضف</button></div>`).join('') + `</div>`;
+      }
+      window.vaAddSuggested = function (id) { addProductToCart(id); renderCartModalItems(); };
+      const _rcm = renderCartModalItems;
+      renderCartModalItems = function () { _rcm.apply(this, arguments); try { renderCartSuggestions(); } catch (e) {} };
+    })();
+</script>
 </body>
 </html>
