@@ -148,6 +148,11 @@
 #cart-modal>div>:first-child{position:sticky;top:0;z-index:5}
 #section-page-modal .max-w-md{max-width:1440px}
 </style>
+<style id="kc-frameless">
+#products-three-col-grid>div:not(.col-span-full),#section-page-products-grid>div:not(.col-span-full){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+#products-three-col-grid .aspect-square,#section-page-products-grid .aspect-square{background:transparent!important;border-color:transparent!important}
+#products-three-col-grid .product-full-img,#section-page-products-grid .product-full-img{background:transparent!important;mix-blend-mode:multiply}
+</style>
 </head>
 <body class="text-slate-900 antialiased min-h-screen" data-build-version="v2026.12.19-plum-complete">
 
@@ -2317,7 +2322,7 @@ body,#storefront-view{background:transparent!important}
     f=Array.from({length:n},(_,k)=>({i:k%imgs.length,x:(k+.5)*w/n,y:Math.random()*(h+120)-60,s:48+Math.random()*30,v:16+Math.random()*18,a:Math.random()*.6-.3,p:Math.random()*6.3}));}
   size();let pw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==pw){pw=innerWidth;size();}});
   requestAnimationFrame(function draw(t){
-    const dt=Math.min(.05,(t-last)/1000);last=t;x.clearRect(0,0,w,h);x.globalAlpha=.38;
+    const dt=Math.min(.05,(t-last)/1000);last=t;x.clearRect(0,0,w,h);x.globalAlpha=.16;
     for(const o of f){o.y+=o.v*dt;if(o.y>h+o.s){o.y=-o.s;o.i=(o.i+5)%imgs.length;}
       const m=imgs[o.i];if(!m.complete||!m.naturalWidth)continue;const k=o.s/Math.max(m.naturalWidth,m.naturalHeight);
       x.save();x.translate(o.x+Math.sin(t/2200+o.p)*14,o.y);x.rotate(o.a+Math.sin(t/1800+o.p)*.18);x.drawImage(m,-m.naturalWidth*k/2,-m.naturalHeight*k/2,m.naturalWidth*k,m.naturalHeight*k);x.restore();}
