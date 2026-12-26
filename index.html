@@ -754,21 +754,7 @@
 
 const DEFAULT_CATEGORIES = [];
 
-    const DEFAULT_PRODUCTS = [
-      {
-        id: 'p1',
-        name: 'أرز مصري فاخر 5 كجم',
-        category: 'groceries',
-        featuredFive: false,
-        price: 145,
-        oldPrice: 165,
-        stock: 40,
-        img: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=500&q=80',
-        timedOffer: { active: true, promoPrice: 120, originalPrice: 165, endsAtMs: Date.now() + 3 * 60 * 60 * 1000 }
-      },
-      { id: 'f1', name: 'جبنة رومي 100 جرام', category: 'dairy', fiveSubCategory: 'five_dairy', featuredFive: true, price: 5, oldPrice: 15, stock: 50, img: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=500&q=80' },
-      { id: 'f2', name: 'شوكولاتة بندق كورونا', category: 'snacks', fiveSubCategory: 'five_groceries', featuredFive: true, price: 5, oldPrice: 15, stock: 50, img: 'https://images.unsplash.com/photo-1511381939415-e44015466834?auto=format&fit=crop&w=500&q=80' }
-    ];
+    const DEFAULT_PRODUCTS = [];
 
     const appState = {
       settings: { ...DEFAULT_SETTINGS },
@@ -953,7 +939,7 @@ const DEFAULT_CATEGORIES = [];
 function renderCategoriesHorizontal() {
       const box = document.getElementById('categories-horizontal-list');
       if (!box) return;
-      box.innerHTML = `<button type="button" onclick="openSectionPage('all')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center"><span class="kc-all"><svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="6" fill="#0b1f33" opacity=".12"/><path d="M36 52c0-52 48-52 48 0" fill="none" stroke="#0b1f33" stroke-width="5" stroke-linecap="round"/><g transform="rotate(-14 38 44)"><rect x="29" y="22" width="18" height="44" rx="5" fill="#f4f6f8" stroke="#2f6f9f" stroke-width="2"/><rect x="33" y="15" width="10" height="9" rx="2" fill="#2f6f9f"/><rect x="29" y="36" width="18" height="12" fill="#2f6f9f"/></g><g transform="rotate(12 78 42)"><rect x="68" y="20" width="18" height="46" rx="9" fill="#e0a458"/><path d="M72 30l10 5M72 40l10 5M72 50l10 5" stroke="#b9772f" stroke-width="3" stroke-linecap="round"/></g><path d="M58 40c-2-14 6-20 14-20 1 11-4 19-14 20z" fill="#4c9a5b"/><circle cx="53" cy="47" r="12" fill="#d9483b"/><circle cx="68" cy="52" r="11" fill="#f08c2e"/><path d="M18 54h84l-10 44a9 9 0 0 1-9 7H37a9 9 0 0 1-9-7z" fill="#c8a45d"/><rect x="14" y="50" width="92" height="11" rx="5.5" fill="#0b1f33"/><path d="M40 70v23M53 70v23M67 70v23M80 70v23" stroke="#fff4d6" stroke-width="5" stroke-linecap="round"/></svg></span><span class="text-[13px] sm:text-[15px] font-black mt-1.5 text-[#0f172a]">الكل</span></button>` + (appState.categories || []).map(cat => `
+      box.innerHTML = `<button type="button" onclick="openSectionPage('all')" class="shrink-0 self-center px-3 py-1.5 rounded-full border border-[#c8a45d] bg-white text-[11px] font-black text-[#0b1f33]">الكل</button>` + (appState.categories || []).map(cat => `
         <button type="button" onclick="selectCategoryFilter('${escJs(cat.id)}')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center text-center bg-transparent border-0 shadow-none p-0">
           <img src="${esc(cat.img)}" alt="${esc(cat.name)}" loading="lazy"
                onerror="this.style.display='none'"
@@ -2224,16 +2210,16 @@ addEventListener('resize',kcFitBanner);
 })();
 </script>
 <style>
-#kc-track{display:grid;gap:10px;padding:10px 12px 0;max-width:900px;margin:auto}
-.kc-card{border-radius:22px;padding:14px 16px;color:#3b1d00;background:linear-gradient(135deg,#ffe066,#ffa94d 55%,#ff8fab);box-shadow:0 10px 24px rgba(255,140,80,.3);font-weight:900}
-.kc-road{position:relative;height:12px;border-radius:9px;background:#fff8;margin:46px 18px 8px}
-.kc-fill{position:absolute;inset:0 0 0 auto;border-radius:9px;background:#12b886;transition:width 1s}
-.kc-bike{position:absolute;bottom:6px;font-size:36px;transform:translateX(50%);transition:right 1s}
-.kc-bike i{display:block;font-style:normal;animation:kcb .6s ease-in-out infinite alternate}
-@keyframes kcb{to{transform:translateY(-5px)}}
-@media(prefers-reduced-motion:reduce){.kc-bike i{animation:none}}
-.kc-steps{display:flex;justify-content:space-between;font-size:11px;text-align:center}
-.kc-steps span{width:25%;opacity:.55}.kc-steps span.on{opacity:1}
+#kc-track{display:grid;gap:8px;padding:8px 12px 0;max-width:520px;margin:auto}
+.kc-card{border-radius:14px;padding:10px 12px;background:#fff;border:1px solid #e6dcc3;box-shadow:0 4px 14px rgba(11,31,51,.06);color:#0b1f33}
+.kc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800}
+.kc-head small{color:#64748b;font-size:10px;font-weight:700;white-space:nowrap}
+.kc-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;padding:0;list-style:none}
+.kc-steps li{border-top:3px solid #e8e4da;padding-top:4px;font-size:9.5px;font-weight:700;color:#94a3b8;text-align:center}
+.kc-steps li.on{border-color:#0f8a63;color:#0b1f33}
+.kc-steps li.now{font-weight:900;color:#0f8a63}
+@media(prefers-reduced-motion:no-preference){.kc-steps li.now{animation:kcNow 1.6s ease-in-out infinite alternate}@keyframes kcNow{to{border-top-color:#8fd3bd}}}
+.kc-close{margin-top:8px;padding:4px 14px;border-radius:8px;font-size:11px;font-weight:800}
 </style>
 <script>
 /* ===== تتبع الطلب ===== */
@@ -2248,9 +2234,9 @@ addEventListener('resize',kcFitBanner);
   function draw(){
     const list=(appState.myOrders||[]).filter(o=>o&&o.id&&STEPS.some(x=>x[0]===(o.status||STEPS[0][0]))&&!closed().includes(String(o.id))&&age(o)<3*864e5).slice(0,3);
     const html=list.map(o=>{
-      const i=STEPS.findIndex(x=>x[0]===(o.status||STEPS[0][0])),pos=i/3*100;
-      if(i===3)return `<div class="kc-card" style="text-align:center;background:linear-gradient(135deg,#b2f2bb,#ffec99)"><div style="font-size:40px">🎉💚</div><div>شكراً لحضرتك! تم تسليم الطلب #${esc(o.id)}</div><div style="font-size:12px">سعداء بخدمتك ونتمنى نشوفك قريب</div><button type="button" class="brand-btn" style="margin-top:8px;padding:6px 18px;border-radius:12px" onclick="kcCloseThanks('${escJs(o.id)}')">إغلاق</button></div>`;
-      return `<div class="kc-card" role="status"><div>${STEPS[i][2]} (طلب #${esc(o.id)})</div><div class="kc-road"><div class="kc-fill" style="width:${pos}%"></div><span class="kc-bike" style="right:${pos}%"><i>${i===0?'📝':i===1?'🧺':'🛵'}</i></span></div><div class="kc-steps">${STEPS.map((x,n)=>`<span class="${n<=i?'on':''}">${x[1]}<br>${x[0]===DONE?'تم التسليم':x[0]}</span>`).join('')}</div></div>`;
+      const i=STEPS.findIndex(x=>x[0]===(o.status||STEPS[0][0]));
+      if(i===3)return `<div class="kc-card" role="status"><div class="kc-head"><span>تم تسليم طلبك، شكراً لحضرتك</span><small>طلب #${esc(o.id)}</small></div><button type="button" class="brand-btn kc-close" onclick="kcCloseThanks('${escJs(o.id)}')">إغلاق</button></div>`;
+      return `<div class="kc-card" role="status"><div class="kc-head"><span>${STEPS[i][2]}</span><small>طلب #${esc(o.id)}</small></div><ol class="kc-steps">${STEPS.map((x,n)=>`<li class="${n<=i?'on':''}${n===i?' now':''}">${x[0]===DONE?'تم التسليم':x[0]}</li>`).join('')}</ol></div>`;
     }).join('');
     if(box._h!==html){box._h=html;box.innerHTML=html;}
   }
