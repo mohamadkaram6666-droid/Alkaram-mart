@@ -1943,18 +1943,37 @@ window.selectCategoryFilter = (id) => {
       };
       const setStatus = s => { const e = $('va-status'); if (e) e.textContent = s; const m = $('va-mic'); if (m) m.classList.toggle('animate-pulse', VA.listening); };
 
-      function speak(text, cb) {
+      function speakDevice(text, cb) {
         let done = false; const fin = () => { if (!done) { done = true; cb && cb(); } };
         if (!('speechSynthesis' in window)) return fin();
         try {
           speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-EG'; u.rate = 0.95;
+          const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-EG'; u.rate = 1.12; u.pitch = 1.08;
           const vs = speechSynthesis.getVoices();
-          const v = vs.find(x => /^ar[-_]EG/i.test(x.lang) && /natural|online|google/i.test(x.name)) || vs.find(x => /^ar[-_]EG/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)); if (v) u.voice = v;
+          const score = x => (/natural|neural|online/i.test(x.name) ? 8 : 0) + (/salma|hoda|google/i.test(x.name) ? 4 : 0) + (/^ar[-_]EG/i.test(x.lang) ? 2 : 0);
+          const v = vs.filter(x => /^ar/i.test(x.lang)).sort((a, b) => score(b) - score(a))[0]; if (v) u.voice = v;
           u.onend = fin; u.onerror = fin; setStatus('بتكلم...');
           setTimeout(fin, Math.min(20000, 2500 + text.length * 120));
           speechSynthesis.speak(u);
         } catch { fin(); }
+      }
+      // الصوت السحابي المصري، ولو مش متاح نرجع لصوت الجهاز
+      const player=new Audio();let seq=0;
+      const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+      addEventListener('pointerdown',()=>{player.src=SILENT;player.play().catch(()=>{});},{once:true,capture:true});
+      function hush(){seq++;player.onended=player.onerror=null;player.pause();try{speechSynthesis.cancel();}catch{}}
+      async function speak(text,cb){
+        hush();const mine=seq;setStatus('بتكلم...');
+        try{
+          const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6000);
+          const r=await fetch(`${SUPABASE_CONFIG.url}/functions/v1/tts`,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...SUPABASE_HEADERS},body:JSON.stringify({text:text.replace(/ج\.م/g,'جنيه')})});
+          if(!r.ok)throw 0;
+          const blob=await r.blob();clearTimeout(timer);
+          if(mine!==seq)return;
+          const url=URL.createObjectURL(blob);
+          player.onended=player.onerror=()=>{URL.revokeObjectURL(url);if(mine===seq&&cb)cb();};
+          player.src=url;await player.play();
+        }catch(e){if(mine===seq)speakDevice(text,cb);}
       }
       function stopRec() { try { VA.rec && VA.rec.abort(); } catch {} VA.rec = null; VA.listening = false; }
       function listen() {
@@ -1986,71 +2005,130 @@ window.selectCategoryFilter = (id) => {
 
       // مطابقة تقريبية: حرف ناقص أو زيادة أو غلط
       const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[b.length];};
-      const EXTRA=new Set(['بكام','سعر','عندكم','عندك','فيه','اريد','ابي','عاوزين','جيب','هاتلي','ضيفلي','واحد','واحده']);
-      function guess(text,products){
-        const out=[];let fuzzy=false;
-        norm(text).split(/ (?:و|وكمان) /).forEach(seg=>{
-          let qty=1;const q=[];
-          seg.split(' ').forEach(w=>{if(NUMS[w])qty=NUMS[w];else if(/^\d+$/.test(w))qty=Math.min(20,+w||1);const x=w.replace(/^ال/,'');if(x.length>1&&!NUMS[w]&&!STOP.has(w)&&!EXTRA.has(w)&&!/^\d+$/.test(x))q.push(x);});
-          if(!q.length)return;
-          let best=null,bs=0,exact=false;
-          products.forEach(p=>{
-            const pt=toks(p.name);let sum=0,all=true,ex=true;
-            q.forEach(w=>{let m=0;pt.forEach(t=>{const v=t===w?1:(w.length>2&&t.startsWith(w)&&t.length-w.length>2)?0.95:(w.length>2?1-lev(w,t)/Math.max(w.length,t.length):0);if(v>m)m=v;});if(m<0.65)all=false;if(m<0.95)ex=false;sum+=m;});
-            const sc=sum/q.length-pt.length*0.001;
-            if(all&&sc>bs){bs=sc;best=p;exact=ex;}
-          });
-          if(best){out.push({p:best,qty});if(!exact)fuzzy=true;}
+      // كلمات الطلب والمجاملة التي ليست اسم منتج
+      const FILL=new Set(norm('انا عايز عاوز عايزه عاوزه عايزين عاوزين اريد اريده ابغي ابي محتاج محتاجه نفسي هات هاتلي هاتلنا جيب جيبلي اديني ادينا ضيف ضيفلي اضف اضيف تضيف تجيب لو سمحت من فضلك ممكن يا ريت في فيه عندك عندكم موجود ليا لي عليا علي الي السله سله كمان برضه بردو شويه حاجه منتج نوع بتاع بكام سعر كام ده دي اللي طب طيب').split(' '));
+      const UNITS=new Set(norm('كيلو كجم جرام لتر علبه علب كيس اكياس ازازه زجاجه عبوه قطعه قطع حبه حبات باكو كرتونه').split(' '));
+      const VERBS=new Set(norm('اشرب نشرب تشرب اشربه اكل ناكل تاكل اكله اعمل نعمل اطبخ نطبخ اشتري نشتري تشتري اخد ناخد اطلب نطلب عشان علشان ابي ودي').split(' '));
+      function parseQuery(seg){
+        let qty=1;const q=[];
+        norm(seg).split(' ').forEach(w=>{
+          if(NUMS[w])qty=NUMS[w];
+          else if(/^\d+$/.test(w)&&!q.length)qty=Math.min(20,+w||1);
+          else if(!FILL.has(w)){const x=w.replace(/^ال/,'');if(x.length>1&&!FILL.has(x))q.push(x);}
         });
-        return {out,fuzzy};
+        const nouns=q.filter(w=>!VERBS.has(w));
+        const core=(nouns.length?nouns:q).filter(w=>!UNITS.has(w));
+        return {qty,q:core.length?core:q};
       }
-      function askConfirm(out){
-        VA.pending=out;VA.busy=false;
-        say('حضرتك تقصد '+out.map(o=>`${o.p.name} بسعر ${o.p.price} جنيه`).join(' و ')+'؟ تحب أضيفه لسلة حضرتك؟');
+      function sim(w,t){
+        if(t===w||t==='ا'+w)return 1;
+        if(w.length<3)return 0;
+        if(t.startsWith(w)&&t.length-w.length<=2)return 0.9;
+        const v=1-lev(w,t)/Math.max(w.length,t.length);
+        return v>=0.7?v*0.9:0;
+      }
+      function search(q,products){
+        const full=[],part=[];
+        products.forEach(p=>{
+          const pt=toks(p.name),m=q.map(w=>Math.max(0,...pt.map(t=>sim(w,t)))),hit=m.filter(Boolean).length;
+          if(!hit)return;
+          (hit===q.length?full:part).push({p,s:m.reduce((x,y)=>x+y,0)/q.length});
+        });
+        const top=Math.max(0,...full.map(x=>x.s));
+        const sort=l=>l.sort((x,y)=>y.s-x.s).map(x=>x.p);
+        // لو فيه تطابق تام نعرض التام فقط، وإلا الأقرب
+        return {full:sort(full.filter(x=>top<1||x.s===1)),part:sort(part),exact:top===1};
+      }
+      const inStock=()=>(appState.products||[]).filter(p=>p&&Number(p.stock||0)>0);
+      const priceOf=p=>isProductFiveEgpItem(p)?(hasAnyFivePromoPieceInCart()?getFiveOriginalPriceForRepeat(p):5):((p.timedOffer?.active&&p.timedOffer.endsAtMs>Date.now()&&p.timedOffer.promoPrice)||p.price);
+      const clearCards=()=>{$('va-chips').innerHTML='';};
+      function showCards(list,qty){
+        const box=$('va-chips');box.innerHTML='';
+        list.forEach((p,i)=>{
+          const b=document.createElement('button');b.type='button';b.className='kc-pick';
+          b.innerHTML=`<img src="${esc(resolveImageSrc(p.img))}" alt=""><span>${i+1}. ${esc(p.name)}<br>${esc(priceOf(p))} ج.م</span><em>أضف</em>`;
+          b.onclick=()=>{hush();stopRec();VA.busy=true;confirmAdd([p],qty);};
+          box.appendChild(b);
+        });
+      }
+      function offer(list,qty,intro){
+        list=list.slice(0,6);VA.pending={list,qty};showCards(list,qty);VA.busy=false;
+        say(list.length===1
+          ? `${intro||'لقيت لحضرتك'} ${list[0].name} بسعر ${priceOf(list[0])} جنيه. تحب أضيفه للسلة؟`
+          : list.length>3 ? `${intro||'أكيد،'} عندنا ${list.length} أنواع، اختار اللي يعجب حضرتك.` : `${intro||'أكيد، عندنا'} ${list.map(p=>p.name).join('، و')}. تحب أنهي واحد؟`);
+      }
+      function next(msg){
+        VA.pending=null;clearCards();
+        const seg=(VA.queue||[]).shift();
+        if(seg){bubble('bot',msg);return find(seg);}
+        VA.busy=false;say(msg+' تؤمرني بحاجة تانية؟');
+      }
+      function confirmAdd(list,qty){
+        const got=list.reduce((n,p)=>n+addQty(String(p.id),qty),0);
+        next(got?`تحت أمر حضرتك، ضفت ${list.map(p=>p.name).join(' و ')} للسلة.`:'بعتذر لحضرتك، مفيش كمية كفاية.');
+      }
+      async function find(seg){
+        const {qty,q}=parseQuery(seg),label=q.join(' ');
+        if(!q.length){VA.busy=false;return say('تحت أمرك، تحب أدورلك على إيه؟');}
+        const live=inStock(),r=search(q,live);
+        // كلمة زيادة مش موجودة في أي منتج (فعل أو مجاملة) نتجاهلها
+        if(!r.full.length&&q.length>1){
+          const known=q.filter(w=>(appState.products||[]).some(p=>toks(p.name).some(x=>sim(w,x))));
+          if(known.length&&known.length<q.length){const r2=search(known,live);if(r2.full.length)return offer(r2.full,qty,'أقرب حاجة لطلب حضرتك:');}
+        }
+        if(r.full.length)return offer(r.full,qty,r.exact?'':(r.full.length===1?'حضرتك تقصد':'حضرتك تقصد واحد من دول:'));
+        const gone=search(q,(appState.products||[]).filter(p=>p&&Number(p.stock||0)<=0)).full[0];
+        let alts=gone?live.filter(p=>p.category===gone.category):r.part;
+        if(!alts.length){
+          const cat=(appState.categories||[]).find(c=>q.some(w=>toks(c.name).some(t=>sim(w,t))));
+          if(cat)alts=live.filter(p=>String(p.category)===String(cat.id));
+        }
+        if(!alts.length){
+          try{const res=await askAI(seg);alts=[...(res.add||[]).map(x=>x.id),...(res.suggest||[])].map(id=>appState.productMap.get(String(id))).filter(p=>p&&Number(p.stock||0)>0);}catch(e){}
+        }
+        clearCards();VA.busy=false;
+        const why=gone?`بعتذر لحضرتك، ${gone.name} نفد حالياً.`:`بعتذر لحضرتك، ${label} مش متوفر حالياً.`;
+        if(!alts.length){VA.pending=null;return say(why+' تحب أدورلك على صنف تاني؟');}
+        VA.pending={alts:[...new Set(alts)],qty};
+        say(why+' ممكن أشوف لحضرتك بدائل؟');
       }
 
       async function handle(text) {
-        text = String(text || '').trim().slice(0, 300); if (!text || VA.busy) return;
-        try { speechSynthesis.cancel(); } catch {}
-        stopRec(); VA.busy = true; VA.silent = 0; bubble('me', text); VA.history.push({ role: 'user', text }); setStatus('بفكر...');
-        if (/(^| )(خلاص|كفايه|شكرا|سلام|اقفل|افتح السله)( |$)/.test(norm(text))) {
-          VA.busy = false; $('va-chips').innerHTML = '';
-          return say('تمام، السلة جاهزة. راجعها وأكّد طلبك. شكراً لتسوقك من أسواق الكرم.', () => vaOpenCart());
+        text=String(text||'').trim().slice(0,300);if(!text||VA.busy)return;
+        hush();
+        stopRec();VA.busy=true;VA.silent=0;bubble('me',text);VA.history.push({role:'user',text});setStatus('بفكر...');
+        const t=norm(text);
+        if(/(^| )(خلاص|كفايه|شكرا|سلام|اقفل|افتح السله)( |$)/.test(t)){
+          VA.pending=null;VA.queue=[];clearCards();VA.busy=false;
+          return say('تحت أمر حضرتك، راجع السلة وأكّد طلبك.',()=>vaOpenCart());
         }
-        const live = (appState.products || []).filter(p => p && Number(p.stock || 0) > 0);
-        if (VA.pending) {
-          const out = VA.pending, t = norm(text); VA.pending = null;
-          if (/^(ايوه|ايوا|اه|نعم|صح|مظبوط|تمام|اكيد|ماشي|يلا|ضيفه|اضيفه)( |$)/.test(t)) {
-            const n = out.reduce((a, o) => a + addQty(String(o.p.id), o.qty), 0); VA.busy = false;
-            return say(n ? 'تحت أمر حضرتك، تمت الإضافة للسلة. تؤمرني بحاجة تانية؟' : 'بعتذر لحضرتك، الكمية المتاحة خلصت. تحب أرشحلك بديل؟');
+        const pend=VA.pending;
+        if(pend){
+          if(/^(لا|لاء|مش)( |$)/.test(t)&&t.split(' ').length<4)return next('ولا يهم حضرتك.');
+          const yes=/^(ايوه|ايوا|اه|نعم|صح|مظبوط|تمام|اكيد|ماشي|يلا|ياريت|ممكن|ضيف|ضيفه|اضيفه|وريني)( |$)/.test(t);
+          if(pend.alts){
+            if(yes)return offer(pend.alts,pend.qty,'دي البدائل المتاحة:');
+          }else{
+            const list=pend.list,ords=['(الاول|اول|1|واحد)','(التاني|تاني|2|اتنين)','(التالت|تالت|3|تلاته)','(الرابع|رابع|4|اربعه)','(الخامس|خامس|5|خمسه)','(السادس|سادس|6|سته)'];
+            const i=list.length>1?ords.findIndex(o=>new RegExp('(^| )(رقم )?'+o+'( |$)').test(t)):-1;
+            if(i>-1&&list[i])return confirmAdd([list[i]],pend.qty);
+            if(/(^| )(كلهم|الكل|الاتنين)( |$)/.test(t))return confirmAdd(list,pend.qty);
+            const {q}=parseQuery(text.replace(/^(ايوه|أيوه|اه|آه|نعم)\s*/,''));
+            const words=q.filter(w=>!/^(ايوه|ايوا|اه|نعم|صح|مظبوط|تمام|اكيد|ماشي|يلا|ضيفه|اضيفه|ياريت|واحد)$/.test(w));
+            if(words.length){
+              const m=search(words,list).full;
+              if(m.length===1)return confirmAdd(m,pend.qty);
+              if(m.length>1)return offer(m,pend.qty);
+            }else if(yes){
+              if(list.length===1)return confirmAdd(list,pend.qty);
+              VA.busy=false;return say('تحت أمرك، أنهي واحد فيهم؟ قول رقمه أو اسمه.');
+            }
           }
-          if (/^(لا|لاء|لأ|مش)( |$)/.test(t) && t.split(' ').length < 4) { VA.busy = false; return say('ولا يهم حضرتك، ممكن تقولي اسم المنتج مرة تانية؟'); }
         }
-        const g = guess(text, live);
-        if (g.fuzzy) return askConfirm(g.out);
-        let res;
-        try { res = await askAI(text); }
-        catch (e) {
-          const l = localParse(text, live);
-          res = { add: l.add, suggest: [], open_cart: false,
-                  reply: l.add.length ? 'تحت أمر حضرتك، ضفت لسلتك ' + l.add.map(a => appState.productMap.get(a.id).name).join(' و ') + '. تؤمرني بحاجة تانية؟'
-                                      : 'بعتذر لحضرتك، مش لاقي الصنف ده. ممكن تقولي اسمه مرة تانية؟' };
-        }
-        const notes = [];
-        (res.add || []).forEach(a => {
-          const p = appState.productMap.get(String(a.id)); if (!p) return;
-          const want = Math.max(1, Math.min(20, Math.floor(+a.qty || 1))), got = addQty(String(a.id), want);
-          if (got < want) notes.push(`${p.name} المتاح منه ${got} بس`);
-        });
-        const inCart = new Set((appState.cart || []).map(i => String(i.id)));
-        const chips = $('va-chips'); chips.innerHTML = '';
-        (res.suggest || []).map(String).filter(id => appState.productMap.has(id) && !inCart.has(id)).slice(0, 3).forEach(id => {
-          const p = appState.productMap.get(id), b = document.createElement('button');
-          b.type = 'button'; b.className = 'px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50 text-[11px] font-black'; b.textContent = '+ ' + p.name;
-          b.onclick = () => { addQty(id, 1); b.remove(); }; chips.appendChild(b);
-        });
-        VA.busy = false;
-        say(String(res.reply || 'تمام.').slice(0, 300) + (notes.length ? ' للأسف ' + notes.join(' و ') : ''), res.open_cart ? () => vaOpenCart() : null);
+        VA.pending=null;clearCards();
+        const segs=t.split(/ (?:و|وكمان|وبعدين) /).filter(x=>parseQuery(x).q.length);
+        VA.queue=segs.slice(1);
+        return find(segs[0]||t);
       }
 
       window.startVoiceSearch = window.openVoiceAssistant = function () {
@@ -2060,8 +2138,8 @@ window.selectCategoryFilter = (id) => {
         if (!$('va-log').children.length) say(`أهلاً وسهلاً بحضرتك في ${name}، تحت أمرك، تحب أضيف لسلتك إيه؟`);
         else { speak('اتفضل، تحب أضيفلك إيه؟', listen); }
       };
-      window.closeVoiceAssistant = function () { VA.open = false; stopRec(); try { speechSynthesis.cancel(); } catch {} $('va-panel').classList.add('hidden'); };
-      window.vaToggleMic = function () { if (VA.listening) { stopRec(); setStatus('جاهز'); } else { try { speechSynthesis.cancel(); } catch {} VA.noMic = false; VA.busy = false; VA.silent = 0; listen(); } };
+      window.closeVoiceAssistant = function () { VA.open = false; stopRec(); hush(); $('va-panel').classList.add('hidden'); };
+      window.vaToggleMic = function () { if (VA.listening) { stopRec(); setStatus('جاهز'); } else { hush(); VA.noMic = false; VA.busy = false; VA.silent = 0; listen(); } };
       window.vaSend = function () { const i = $('va-input'); const v = i.value; i.value = ''; handle(v); };
       window.vaOpenCart = function () { window.closeVoiceAssistant(); openCartModal(); };
 
@@ -2175,5 +2253,13 @@ addEventListener('resize',kcFitBanner);
   document.addEventListener('visibilitychange',poll);
 })();
 </script>
+<style>
+#kc-mic{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:108;display:flex;gap:8px;align-items:center;padding:13px 22px;border-radius:999px;background:linear-gradient(135deg,#ff922b,#f03e3e);color:#fff;font-weight:900;border:3px solid #ffe066;box-shadow:0 10px 26px rgba(240,62,62,.45);white-space:nowrap}
+#va-panel{z-index:200!important}
+#va-chips{display:flex!important;flex-direction:column;gap:6px;max-height:34vh;overflow-y:auto}
+.kc-pick{display:flex;align-items:center;gap:8px;width:100%;flex:none;padding:6px;border:1px solid #c8a45d;border-radius:14px;background:#fff;color:#0b1f33;font-size:12px;font-weight:900;text-align:right}
+.kc-pick img{width:52px;height:52px;object-fit:contain;border-radius:10px}.kc-pick span{flex:1}.kc-pick em{font-style:normal;background:#0b1f33;color:#f3dfae;border-radius:9px;padding:5px 12px}
+</style>
+<button id="kc-mic" type="button" onclick="openVoiceAssistant()" aria-label="اطلب بصوتك"><span style="font-size:22px">🎤</span> اطلب بصوتك</button>
 </body>
 </html>
