@@ -130,6 +130,23 @@
       100% { transform: translateX(-100%); }
     }
   </style>
+<style id="kc-lux">
+:root{--brand-plum:#0b1f33;--brand-plum-dark:#06121f;--brand-crimson:#c8a45d;--brand-surface:#f7f5f0}
+#storefront-view,#section-page-modal{background:#f7f5f0!important}
+.brand-header{background:linear-gradient(135deg,#06121f,#12324f)!important;border-bottom:1px solid #c8a45d}
+.brand-btn{background:#0b1f33!important;color:#f3dfae!important;box-shadow:inset 0 0 0 1px #c8a45d}
+.brand-frame{border:1px solid #c8a45d!important;box-shadow:0 14px 34px rgba(11,31,51,.10)!important}
+#products-three-col-grid>div,#section-page-products-grid>div{border-color:#e6dcc3!important;box-shadow:0 6px 18px rgba(11,31,51,.06)}
+#main-products-heading{font-size:18px}
+#hero-carousel-track{align-items:flex-start;transition-property:transform,height}
+.kc-all{width:156px;height:156px;border-radius:50%;display:grid;place-items:center;font-size:54px;color:#f3dfae;background:radial-gradient(circle at 30% 25%,#1b466c,#06121f);border:3px solid #c8a45d}
+@media(min-width:640px){.kc-all{width:180px;height:180px}}
+#cart-modal{background:#f7f5f0!important;padding:0!important;align-items:stretch!important;backdrop-filter:none}
+#cart-modal>div{max-width:760px;width:100%;height:100%;max-height:none!important;border-radius:0!important;overflow-y:auto!important}
+#cart-modal>div>*{flex:none!important;max-height:none!important;overflow:visible!important}
+#cart-modal>div>:first-child{position:sticky;top:0;z-index:5}
+#section-page-modal .max-w-md{max-width:1440px}
+</style>
 </head>
 <body class="text-slate-900 antialiased min-h-screen" data-build-version="v2026.12.19-plum-complete">
 
@@ -233,8 +250,7 @@
         </div>
       </div>
     </header>
-<main class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-2.5 space-y-3">
-     <!-- بانر الإعلانات العلوية -->
+<!-- بانر الإعلانات العلوية -->
       <section class="space-y-1.5">
         <div id="hero-carousel-wrapper" class="relative w-full overflow-hidden bg-transparent select-none">
           <div id="hero-carousel-track" class="flex w-full transition-transform duration-700 ease-in-out will-change-transform"></div>
@@ -248,7 +264,8 @@
         <div id="hero-slider-dots" class="flex items-center justify-center gap-1.5"></div>
       </section>
 
-      <!-- الأقسام الأفقية -->
+      <main class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-2.5 space-y-3">
+     <!-- الأقسام الأفقية -->
       <section class="px-3">
         <div id="categories-horizontal-list" class="flex items-start gap-2.5 overflow-x-auto no-scrollbar pb-0.5"></div>
       </section>
@@ -908,14 +925,15 @@ const DEFAULT_CATEGORIES = [];
       if (appState.activeHeroIdx >= slides.length || appState.activeHeroIdx < 0) appState.activeHeroIdx = 0;
       const fb = getFallbackImage(false);
       track.innerHTML = slides.map(sl => `
-        <div class="w-full min-w-full shrink-0 aspect-[16/9] sm:aspect-[21/9] max-h-[340px] bg-transparent overflow-hidden flex items-center justify-center">
-          <img src="${esc(resolveImageSrc(sl.img))}" alt="إعلان" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="w-full h-full object-contain">
+        <div class="w-full min-w-full shrink-0 self-start">
+          <img src="${esc(resolveImageSrc(sl.img))}" alt="إعلان" onerror="this.onerror=null;this.src='${escJs(fb)}'" class="block w-full h-auto" onload="kcFitBanner()">
         </div>
       `).join('');
       if (dots) {
         dots.innerHTML = slides.map((_, i) => `<button type="button" onclick="goToHeroSlide(${i})" class="h-1.5 rounded-full transition-all ${i === appState.activeHeroIdx ? 'w-5 bg-[#0f172a]' : 'w-1.5 bg-rose-200'}"></button>`).join('');
       }
       track.style.transform = `translateX(${appState.activeHeroIdx * 100}%)`;
+      kcFitBanner();
       if (!heroTimer) {
         heroTimer = setInterval(() => {
           if (document.hidden || slides.length <= 1) return;
@@ -931,7 +949,7 @@ const DEFAULT_CATEGORIES = [];
 function renderCategoriesHorizontal() {
       const box = document.getElementById('categories-horizontal-list');
       if (!box) return;
-      box.innerHTML = (appState.categories || []).map(cat => `
+      box.innerHTML = `<button type="button" onclick="openSectionPage('all')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center"><span class="kc-all">✦</span><span class="text-[13px] sm:text-[15px] font-black mt-1.5 text-[#0f172a]">الكل</span></button>` + (appState.categories || []).map(cat => `
         <button type="button" onclick="selectCategoryFilter('${escJs(cat.id)}')" class="w-[176px] sm:w-[204px] shrink-0 flex flex-col items-center text-center bg-transparent border-0 shadow-none p-0">
           <img src="${esc(cat.img)}" alt="${esc(cat.name)}" loading="lazy"
                onerror="this.style.display='none'"
@@ -1677,6 +1695,8 @@ window.selectCategoryFilter = (id) => {
         const cat = (appState.categories || []).find(c => String(c.id) === String(value));
         title = cat ? cat.name : (customTitle || 'القسم');
         list = list.filter(p => String(p.category) === String(value));
+      } else if (type === 'all') {
+        title = 'كل المنتجات';
       } else if (type === 'offers') {
         title = 'العروض والخصومات';
         list = list.filter(p => Number(p.oldPrice || p.originalPrice || 0) > Number(p.price || 0) || (p.timedOffer && p.timedOffer.active));
@@ -1928,9 +1948,9 @@ window.selectCategoryFilter = (id) => {
         if (!('speechSynthesis' in window)) return fin();
         try {
           speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-EG';
+          const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-EG'; u.rate = 0.95;
           const vs = speechSynthesis.getVoices();
-          const v = vs.find(x => /^ar[-_]EG/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)); if (v) u.voice = v;
+          const v = vs.find(x => /^ar[-_]EG/i.test(x.lang) && /natural|online|google/i.test(x.name)) || vs.find(x => /^ar[-_]EG/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)); if (v) u.voice = v;
           u.onend = fin; u.onerror = fin; setStatus('بتكلم...');
           setTimeout(fin, Math.min(20000, 2500 + text.length * 120));
           speechSynthesis.speak(u);
@@ -1964,6 +1984,31 @@ window.selectCategoryFilter = (id) => {
         return r.json();
       }
 
+      // مطابقة تقريبية: حرف ناقص أو زيادة أو غلط
+      const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[b.length];};
+      const EXTRA=new Set(['بكام','سعر','عندكم','عندك','فيه','اريد','ابي','عاوزين','جيب','هاتلي','ضيفلي','واحد','واحده']);
+      function guess(text,products){
+        const out=[];let fuzzy=false;
+        norm(text).split(/ (?:و|وكمان) /).forEach(seg=>{
+          let qty=1;const q=[];
+          seg.split(' ').forEach(w=>{if(NUMS[w])qty=NUMS[w];else if(/^\d+$/.test(w))qty=Math.min(20,+w||1);const x=w.replace(/^ال/,'');if(x.length>1&&!NUMS[w]&&!STOP.has(w)&&!EXTRA.has(w)&&!/^\d+$/.test(x))q.push(x);});
+          if(!q.length)return;
+          let best=null,bs=0,exact=false;
+          products.forEach(p=>{
+            const pt=toks(p.name);let sum=0,all=true,ex=true;
+            q.forEach(w=>{let m=0;pt.forEach(t=>{const v=t===w?1:(w.length>2&&t.startsWith(w)&&t.length-w.length>2)?0.95:(w.length>2?1-lev(w,t)/Math.max(w.length,t.length):0);if(v>m)m=v;});if(m<0.65)all=false;if(m<0.95)ex=false;sum+=m;});
+            const sc=sum/q.length-pt.length*0.001;
+            if(all&&sc>bs){bs=sc;best=p;exact=ex;}
+          });
+          if(best){out.push({p:best,qty});if(!exact)fuzzy=true;}
+        });
+        return {out,fuzzy};
+      }
+      function askConfirm(out){
+        VA.pending=out;VA.busy=false;
+        say('حضرتك تقصد '+out.map(o=>`${o.p.name} بسعر ${o.p.price} جنيه`).join(' و ')+'؟ تحب أضيفه لسلة حضرتك؟');
+      }
+
       async function handle(text) {
         text = String(text || '').trim().slice(0, 300); if (!text || VA.busy) return;
         try { speechSynthesis.cancel(); } catch {}
@@ -1973,13 +2018,23 @@ window.selectCategoryFilter = (id) => {
           return say('تمام، السلة جاهزة. راجعها وأكّد طلبك. شكراً لتسوقك من أسواق الكرم.', () => vaOpenCart());
         }
         const live = (appState.products || []).filter(p => p && Number(p.stock || 0) > 0);
+        if (VA.pending) {
+          const out = VA.pending, t = norm(text); VA.pending = null;
+          if (/^(ايوه|ايوا|اه|نعم|صح|مظبوط|تمام|اكيد|ماشي|يلا|ضيفه|اضيفه)( |$)/.test(t)) {
+            const n = out.reduce((a, o) => a + addQty(String(o.p.id), o.qty), 0); VA.busy = false;
+            return say(n ? 'تحت أمر حضرتك، تمت الإضافة للسلة. تؤمرني بحاجة تانية؟' : 'بعتذر لحضرتك، الكمية المتاحة خلصت. تحب أرشحلك بديل؟');
+          }
+          if (/^(لا|لاء|لأ|مش)( |$)/.test(t) && t.split(' ').length < 4) { VA.busy = false; return say('ولا يهم حضرتك، ممكن تقولي اسم المنتج مرة تانية؟'); }
+        }
+        const g = guess(text, live);
+        if (g.fuzzy) return askConfirm(g.out);
         let res;
         try { res = await askAI(text); }
         catch (e) {
           const l = localParse(text, live);
           res = { add: l.add, suggest: [], open_cart: false,
-                  reply: l.add.length ? 'تمام، ضفتلك ' + l.add.map(a => appState.productMap.get(a.id).name).join(' و ') + '. تحب تضيف حاجة تانية؟'
-                                      : 'مش لاقي الصنف ده، قولي اسمه تاني أو دوّر عليه من شريط البحث.' };
+                  reply: l.add.length ? 'تحت أمر حضرتك، ضفت لسلتك ' + l.add.map(a => appState.productMap.get(a.id).name).join(' و ') + '. تؤمرني بحاجة تانية؟'
+                                      : 'بعتذر لحضرتك، مش لاقي الصنف ده. ممكن تقولي اسمه مرة تانية؟' };
         }
         const notes = [];
         (res.add || []).forEach(a => {
@@ -2002,7 +2057,7 @@ window.selectCategoryFilter = (id) => {
         $('va-panel').classList.remove('hidden'); if (window.lucide) lucide.createIcons();
         VA.open = true; VA.busy = false; VA.silent = 0; VA.noMic = false;
         const name = (appState.settings && appState.settings.storeName) || 'أسواق الكرم';
-        if (!$('va-log').children.length) say(`أهلاً بيك في ${name}، تحب أضيفلك إيه في السلة؟`);
+        if (!$('va-log').children.length) say(`أهلاً وسهلاً بحضرتك في ${name}، تحت أمرك، تحب أضيف لسلتك إيه؟`);
         else { speak('اتفضل، تحب أضيفلك إيه؟', listen); }
       };
       window.closeVoiceAssistant = function () { VA.open = false; stopRec(); try { speechSynthesis.cancel(); } catch {} $('va-panel').classList.add('hidden'); };
@@ -2031,6 +2086,94 @@ window.selectCategoryFilter = (id) => {
       const _rcm = renderCartModalItems;
       renderCartModalItems = function () { _rcm.apply(this, arguments); try { renderCartSuggestions(); } catch (e) {} };
     })();
+</script>
+<script>
+/* ===== صفحات مستقلة + البنر ===== */
+function kcFitBanner(){const t=document.getElementById('hero-carousel-track');if(!t)return;const el=t.children[appState.activeHeroIdx];if(el&&el.offsetHeight)t.style.height=el.offsetHeight+'px';}
+addEventListener('resize',kcFitBanner);
+(function(){
+  const oS=window.openSectionPage,cS=window.closeSectionPage,oC=window.openCartModal,cC=window.closeCartModal;
+  let routing=false;
+  const home=()=>location.pathname+location.search;
+  const push=h=>{if(!routing&&location.hash!==h)history.pushState({kc:1},'',h);};
+  window.openSectionPage=function(type,value='',title=''){
+    const h='#/'+type+(value?'/'+encodeURIComponent(value):''),fresh=location.hash!==h;
+    oS(type,value,title);push(h);
+    if(fresh)document.querySelector('#section-page-modal .overflow-y-auto').scrollTop=0;
+    if(window.lucide)lucide.createIcons();
+  };
+  window.closeSectionPage=function(){cS();if(!routing&&location.hash.startsWith('#/'))history.pushState({kc:1},'',home());};
+  window.openCartModal=function(){oC();push('#/cart');};
+  window.closeCartModal=function(){cC();if(!routing&&location.hash==='#/cart'){history.state&&history.state.kc?history.back():history.replaceState(null,'',home());}};
+  window.kcBack=()=>{history.state&&history.state.kc?history.back():window.closeSectionPage();};
+  function route(){
+    const [,type,val]=location.hash.split('/');
+    routing=true;
+    try{
+      if(type==='cart'){if(appState.products.length)window.openCartModal();}
+      else{cC();if(type)window.openSectionPage(type,val?decodeURIComponent(val):'');else cS();}
+    }finally{routing=false;}
+  }
+  addEventListener('popstate',route);
+  const back=document.querySelector('#section-page-modal header button');if(back)back.setAttribute('onclick','kcBack()');
+  const rs=renderStoreFront;let first=true;
+  renderStoreFront=function(){rs.apply(this,arguments);if(first&&appState.products.length&&location.hash.startsWith('#/')){first=false;route();}};
+  if(appState.products.length&&location.hash.startsWith('#/')){first=false;route();}
+})();
+</script>
+<style>
+#kc-track{display:grid;gap:10px;padding:10px 12px 0;max-width:900px;margin:auto}
+.kc-card{border-radius:22px;padding:14px 16px;color:#3b1d00;background:linear-gradient(135deg,#ffe066,#ffa94d 55%,#ff8fab);box-shadow:0 10px 24px rgba(255,140,80,.3);font-weight:900}
+.kc-road{position:relative;height:12px;border-radius:9px;background:#fff8;margin:46px 18px 8px}
+.kc-fill{position:absolute;inset:0 0 0 auto;border-radius:9px;background:#12b886;transition:width 1s}
+.kc-bike{position:absolute;bottom:6px;font-size:36px;transform:translateX(50%);transition:right 1s}
+.kc-bike i{display:block;font-style:normal;animation:kcb .6s ease-in-out infinite alternate}
+@keyframes kcb{to{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.kc-bike i{animation:none}}
+.kc-steps{display:flex;justify-content:space-between;font-size:11px;text-align:center}
+.kc-steps span{width:25%;opacity:.55}.kc-steps span.on{opacity:1}
+</style>
+<script>
+/* ===== تتبع الطلب ===== */
+(function(){
+  const DONE='تم الاستلام';
+  const STEPS=[['تم استلام الطلب','📝','استلمنا طلب حضرتك'],['جاري التجهيز','🧺','بنجهّز طلب حضرتك بكل عناية'],['خرج للتوصيل','🛵','المندوب في الطريق لحضرتك'],[DONE,'🎉','']];
+  const KEY='kc_thanks_closed_v1';
+  const closed=()=>safeParse(safeGetStorage(KEY),[]);
+  const box=document.createElement('div');box.id='kc-track';
+  document.querySelector('#storefront-view header').after(box);
+  const age=o=>Date.now()-(Date.parse(o.updatedAtIso||o.createdAtIso||'')||Date.now());
+  function draw(){
+    const list=(appState.myOrders||[]).filter(o=>o&&o.id&&STEPS.some(x=>x[0]===(o.status||STEPS[0][0]))&&!closed().includes(String(o.id))&&age(o)<3*864e5).slice(0,3);
+    const html=list.map(o=>{
+      const i=STEPS.findIndex(x=>x[0]===(o.status||STEPS[0][0])),pos=i/3*100;
+      if(i===3)return `<div class="kc-card" style="text-align:center;background:linear-gradient(135deg,#b2f2bb,#ffec99)"><div style="font-size:40px">🎉💚</div><div>شكراً لحضرتك! تم تسليم الطلب #${esc(o.id)}</div><div style="font-size:12px">سعداء بخدمتك ونتمنى نشوفك قريب</div><button type="button" class="brand-btn" style="margin-top:8px;padding:6px 18px;border-radius:12px" onclick="kcCloseThanks('${escJs(o.id)}')">إغلاق</button></div>`;
+      return `<div class="kc-card" role="status"><div>${STEPS[i][2]} (طلب #${esc(o.id)})</div><div class="kc-road"><div class="kc-fill" style="width:${pos}%"></div><span class="kc-bike" style="right:${pos}%"><i>${i===0?'📝':i===1?'🧺':'🛵'}</i></span></div><div class="kc-steps">${STEPS.map((x,n)=>`<span class="${n<=i?'on':''}">${x[1]}<br>${x[0]===DONE?'تم التسليم':x[0]}</span>`).join('')}</div></div>`;
+    }).join('');
+    if(box._h!==html){box._h=html;box.innerHTML=html;}
+  }
+  window.kcCloseThanks=id=>{safeSetStorage(KEY,JSON.stringify([...closed(),String(id)]));draw();};
+  let busy=false;
+  async function poll(){
+    draw();
+    const mine=(appState.myOrders||[]).filter(o=>o&&o.id&&o.status!==DONE).slice(0,10);
+    if(busy||document.hidden||!mine.length)return;
+    busy=true;
+    try{
+      const r=await fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/get_order_status`,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...SUPABASE_HEADERS},body:JSON.stringify({p_orders:mine.map(o=>({id:String(o.id),phone:String(o.customerPhone||appState.profile?.phone||'')}))})});
+      if(r.ok){
+        const rows=(await r.json()).map(x=>({id:x.order_id,status:x.order_status,updatedAtIso:x.updated_at||new Date().toISOString()}));
+        checkCustomerOrderStatusUpdates(rows);
+        const m=new Map(rows.map(x=>[String(x.id),x]));
+        appState.orders=(appState.orders||[]).map(o=>m.has(String(o.id))?{...o,...m.get(String(o.id))}:o);
+        safeSetStorage(CUSTOMER_LOCAL_KEYS.MY_ORDERS,JSON.stringify(appState.myOrders));
+        draw();
+      }
+    }catch(e){}finally{busy=false;}
+  }
+  setInterval(poll,8000);setTimeout(poll,1500);
+  document.addEventListener('visibilitychange',poll);
+})();
 </script>
 </body>
 </html>
